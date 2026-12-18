@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css">
+<title>Reza Trader Pro</title>
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+ <div class="brand"><div class="brand-mark"><span>R</span><i>T</i></div><div><b>REZA <em>TRADER</em></b><small>TRADING INTELLIGENCE</small></div></div>
+ <div class="top-actions"><span class="mode"><i></i> حساب آزمایشی</span><button class="avatar" id="profileBtn" aria-label="پروفایل">RT</button></div>
+</header>
+<main>
+<section class="welcome"><div><div class="overline">داشبورد معاملاتی <span class="live-dot"></span></div><h1>سلام، معامله‌گر</h1><p>تصویر روشن‌تری از بازار، تصمیم‌های دقیق‌تر.</p></div><div class="date-chip" id="today">---</div></section>
+<div class="warning"><span class="warning-icon">!</span><div><b>نسخه نمایشی · اتصال بازار فعال نیست</b><small>قیمت‌ها و سیگنال‌ها تا زمان اتصال منبع معتبر نمایش داده نمی‌شوند. هیچ سفارش واقعی ارسال نمی‌شود.</small></div></div>
+<nav class="nav" aria-label="بخش‌ها">
+<button class="nav-item active" data-tab="home"><span>◫</span>خانه</button>
+<button class="nav-item" data-tab="markets"><span>⌁</span>بازارها</button>
+<button class="nav-item" data-tab="signals"><span>⌖</span>تحلیل</button>
+<button class="nav-item" data-tab="risk"><span>◈</span>ریسک</button>
+<button class="nav-item" data-tab="journal"><span>▤</span>ژورنال</button>
+<button class="nav-item" data-tab="settings"><span>⚙</span>تنظیمات</button>
+</nav>
+<section id="home" class="page active">
+ <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی حساب</h2></div><span class="tag muted-tag">اطلاعات نمونه</span></div>
+ <div class="metric-grid">
+  <article class="metric featured"><div class="metric-top"><span>موجودی نمایشی</span><span class="metric-icon">＄</span></div><strong>$1,000.00</strong><small>حساب دمو · قابل ویرایش در نسخه بعدی</small></article>
+  <article class="metric"><div class="metric-top"><span>سود / زیان امروز</span><span class="metric-icon">↗</span></div><strong class="neutral">$0.00</strong><small>داده معاملاتی ثبت نشده</small></article>
+  <article class="metric"><div class="metric-top"><span>تحلیل‌های ثبت‌شده</span><span class="metric-icon">⌖</span></div><strong id="signalCount">۰</strong><small>در این دستگاه</small></article>
+  <article class="metric"><div class="metric-top"><span>وضعیت اجرا</span><span class="metric-icon">◉</span></div><strong class="status-text">متوقف</strong><small>معامله خودکار غیرفعال</small></article>
+ </div>
+ <div class="content-grid">
+  <div class="surface market-card"><div class="surface-head"><div><span class="eyebrow">WATCHLIST</span><h3>لیست پیگیری</h3></div><button class="text-btn" id="addSymbol">＋ افزودن نماد</button></div><div id="watchlist" class="watchlist"></div><div class="footnote">قیمت‌ها پس از راه‌اندازی اتصال داده بازار نمایش داده می‌شوند.</div></div>
+  <div class="surface"><div class="surface-head"><div><span class="eyebrow">SYSTEM STATUS</span><h3>وضعیت سامانه</h3></div><span class="tag amber-tag">آماده‌سازی</span></div>
+   <div class="status-line"><span class="status-led off"></span><span>فید قیمت بازار</span><b>قطع</b></div><div class="status-line"><span class="status-led off"></span><span>MetaTrader 5</span><b>قطع</b></div><div class="status-line"><span class="status-led off"></span><span>سرور ابری</span><b>راه‌اندازی نشده</b></div>
+   <div class="divider"></div><div class="control-line"><div><b>موتور تحلیل</b><small>فقط تغییر وضعیت نمایشی</small></div><button class="switch" id="engineToggle" aria-pressed="false"><i></i></button></div>
+   <button class="stop-button" id="killSwitch">■ توقف اضطراری نمایشی</button>
+  </div>
+ </div>
+ <div class="surface quick-panel"><div><span class="eyebrow">QUICK ACTION</span><h3>شروع یک تحلیل جدید</h3><p>سناریوی معاملاتی خود را ثبت کن و بعداً در ژورنال بررسی کن.</p></div><button class="primary-btn" data-goto="signals">ثبت تحلیل <span>←</span></button></div>
+</section>
+<section id="markets" class="page">
+ <div class="section-title"><div><span class="eyebrow">MARKET WATCH</span><h2>بازارها</h2><p>قیمت‌ها از سرویس متصل‌شده دریافت می‌شوند.</p></div><button class="primary-btn compact" id="refreshQuotes">↻ به‌روزرسانی</button></div>
+ <div class="surface"><div class="surface-head"><h3>واچ‌لیست من</h3><span class="tag muted-tag" id="feedStatus">اتصال بررسی نشده</span></div><div id="marketList" class="market-list"></div></div>
+ <div class="info-card"><b>چرا قیمت نمایش داده نمی‌شود؟</b><p>در این نسخه هنوز API قیمت یا اتصال بروکر پیکربندی نشده است. برای جلوگیری از نمایش عدد ساختگی، قیمت‌ها عمداً خالی هستند.</p></div>
+</section>
+<section id="signals" class="page">
+ <div class="section-title"><div><span class="eyebrow">TRADE SETUP</span><h2>تحلیل بازار</h2><p>تحلیل الگوریتمی از داده کندل، فقط برای بررسی و حساب آزمایشی.</p></div></div><div class="surface form-surface"><div class="form-grid"><div><label for="autoSymbol">نماد</label><select id="autoSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option><option>ETHUSD</option></select></div><div><label for="autoInterval">تایم‌فریم</label><select id="autoInterval"><option value="1min">M1</option><option value="5min">M5</option><option value="15min" selected>M15</option><option value="30min">M30</option><option value="1h">H1</option><option value="4h">H4</option></select></div></div><button class="primary-btn" id="runAnalysis">اجرای تحلیل الگوریتمی</button><div id="analysisResult" class="info-card">برای تحلیل باید API سرور تنظیم و داده بازار در دسترس باشد.</div></div><div class="section-title slim"><div><span class="eyebrow">MANUAL SETUP</span><h2>ثبت دستی سناریو</h2></div></div>
+ <div class="surface form-surface"><div class="form-grid">
+  <div><label for="sigSymbol">نماد معاملاتی</label><select id="sigSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option><option>ETHUSD</option></select></div>
+  <div><label for="sigTimeframe">تایم‌فریم</label><select id="sigTimeframe"><option>M1</option><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option><option>D1</option></select></div>
+  <div><label for="sigDirection">جهت سناریو</label><select id="sigDirection"><option value="WAIT">در انتظار</option><option value="BUY">خرید</option><option value="SELL">فروش</option></select></div>
+  <div><label for="sigEntry">قیمت ورود (اختیاری)</label><input id="sigEntry" inputmode="decimal" placeholder="مثلاً 2650.50"></div>
+  <div><label for="sigStop">حد ضرر (اختیاری)</label><input id="sigStop" inputmode="decimal" placeholder="قیمت SL"></div>
+  <div><label for="sigTarget">حد سود (اختیاری)</label><input id="sigTarget" inputmode="decimal" placeholder="قیمت TP"></div>
+  <div class="full"><label for="sigReason">منطق و شرایط ورود</label><textarea id="sigReason" rows="4" placeholder="ساختار بازار، ناحیه، تأییدیه و دلیل سناریو را بنویس..."></textarea></div>
+ </div><div class="form-actions"><span class="subtle">ذخیره فقط روی همین دستگاه انجام می‌شود.</span><button class="primary-btn" id="saveSignal">ذخیره در ژورنال <span>←</span></button></div></div>
+ <div class="section-title slim"><div><span class="eyebrow">RECENT SETUPS</span><h2>تحلیل‌های اخیر</h2></div></div><div id="signalList" class="surface entries empty-state">هنوز تحلیلی ثبت نشده است.</div>
+</section>
+<section id="risk" class="page">
+ <div class="section-title"><div><span class="eyebrow">RISK MANAGEMENT</span><h2>مدیریت سرمایه و ریسک</h2><p>محاسبه مبلغ ریسک مجاز بر اساس موجودی و درصد ریسک.</p></div></div>
+ <div class="risk-layout"><div class="surface form-surface"><div class="form-grid">
+  <div><label for="riskBalance">موجودی حساب (دلار)</label><input id="riskBalance" type="number" value="1000" min="1"></div>
+  <div><label for="riskPercent">ریسک هر معامله (%)</label><input id="riskPercent" type="number" value="0.5" min="0.1" max="2" step="0.1"></div>
+  <div><label for="stopDistance">فاصله حد ضرر (واحد قیمت)</label><input id="stopDistance" type="number" value="5" min="0.00001" step="0.1"></div>
+ </div><div class="risk-output"><span>حداکثر مبلغ ریسک</span><strong id="riskAmount">$5.00</strong><small>این عدد حجم لات را تعیین نمی‌کند.</small></div><p class="footnote">برای محاسبه حجم دقیق باید مشخصات قرارداد، ارزش هر پوینت، ارز حساب و شرایط نماد در بروکر مشخص باشد.</p></div>
+ <div class="surface"><div class="surface-head"><h3>قفل‌های ایمنی</h3><span class="tag green-tag">پیش‌فرض امن</span></div><div class="safety-row"><span>اجرای زنده</span><b>غیرفعال</b></div><div class="safety-row"><span>ریسک پیش‌فرض</span><b>۰٫۵٪</b></div><div class="safety-row"><span>تأیید انسانی سفارش</span><b>الزامی در طراحی</b></div><div class="safety-row"><span>محاسبه لات</span><b>نیازمند مشخصات بروکر</b></div></div></div>
+</section>
+<section id="journal" class="page">
+ <div class="section-title"><div><span class="eyebrow">TRADE JOURNAL</span><h2>ژورنال معاملاتی</h2><p>سوابق تحلیل ذخیره‌شده در این مرورگر</p></div><button class="primary-btn compact" id="exportCsv">خروجی CSV ↓</button></div>
+ <div class="journal-summary"><div><small>کل تحلیل‌ها</small><b id="journalTotal">۰</b></div><div><small>خرید</small><b id="buyTotal">۰</b></div><div><small>فروش</small><b id="sellTotal">۰</b></div></div>
+ <div id="journalList" class="surface entries empty-state">هنوز موردی ثبت نشده است.</div><button class="clear-btn" id="clearJournal">پاک‌کردن ژورنال این دستگاه</button>
+</section>
+<section id="settings" class="page">
+ <div class="section-title"><div><span class="eyebrow">PREFERENCES</span><h2>تنظیمات</h2><p>شخصی‌سازی محیط کار</p></div></div>
+ <div class="surface form-surface"><div class="form-grid"><div class="full"><label for="apiBase">آدرس API سرور (HTTPS)</label><input id="apiBase" placeholder="https://your-api.example.com"></div><div><label for="authEmail">ایمیل حساب</label><input id="authEmail" type="email" placeholder="name@example.com"></div><div><label for="authPassword">رمز عبور (حداقل ۱۰ کاراکتر)</label><input id="authPassword" type="password" minlength="10" placeholder="رمز عبور قوی"></div></div><div class="form-actions"><button class="primary-btn" id="registerBtn">ساخت حساب</button><button class="primary-btn" id="loginBtn">ورود</button><button class="text-btn" id="apiCheck">بررسی اتصال</button></div><p id="accountStatus" class="footnote">برای همگام‌سازی بین دستگاه‌ها، ابتدا سرور را راه‌اندازی و سپس وارد حساب شو.</p></div><div class="surface form-surface"><div class="form-grid"><div><label for="displayName">نام نمایشی</label><input id="displayName" value="Trader"></div><div><label for="defaultSymbol">نماد پیش‌فرض</label><select id="defaultSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>BTCUSD</option></select></div></div><button class="primary-btn full-btn" id="saveSettings">ذخیره تنظیمات</button></div>
+ <div class="surface"><div class="surface-head"><h3>اتصال سرویس‌ها</h3><span class="tag amber-tag">در انتظار راه‌اندازی</span></div><div class="status-line"><span>منبع قیمت زنده</span><b>متصل نیست</b></div><div class="status-line"><span>MetaTrader 5 / VPS</span><b>متصل نیست</b></div><div class="status-line"><span>حساب کاربری و همگام‌سازی</span><b>فعال نیست</b></div><div class="status-line"><span>اعلان تلگرام</span><b>فعال نیست</b></div></div>
+ <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
+</section>
+</main>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 2.1 · حساب ابری و تحلیل آزمایشی، بدون اجرای زنده</span></footer>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body></html>
