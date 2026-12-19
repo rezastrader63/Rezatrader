@@ -325,4 +325,80 @@ def analyze(
         "atr14": round(atr, 6) if atr is not None else None,
         "candle_time": data[-1]["time"],
         "note": "Educational analysis only. No live orders are placed.",
+        @app.get("/api/health")
+def api_health():
+    return {"status": "ok", "version": "1.0.0"}
+
+
+@app.get("/api/market/quote/{symbol}")
+def market_quote(symbol: str):
+    symbol = symbol.upper()
+
+    if symbol in CRYPTO:
+        data = get_json(
+            f"{BINANCE_URL}/api/v3/ticker/24hr",
+            {"symbol": CRYPTO[symbol]}
+        )
+        return {
+            "symbol": symbol,
+            "price": float(data["lastPrice"]),
+            "change_pct": float(data["priceChangePercent"]),
+            "source": "Binance"
+        }
+
+    if symbol in FOREX:
+        values = twelve_data({
+            "symbol": FOREX[symbol],
+            "interval": "1min",
+            "outputsize": 1,
+            "format": "JSON"
+        })
+        return {
+            "symbol": symbol,
+            "price": float(values[0]["close"]),
+            "change_pct": None,
+            "source": "Twelve Data"
+        }
+
+    raise HTTPException(status_code=400, detail="Unsupported symbol")
+
+
+@app.get("/api/analysis/{symbol}")
+def analysis_compat(
+    symbol: str,
+    interval: str = "15m"
+):
+    data = get_candles(symbol, interval, 200)
+    closes = [c["close"] for c in data]
+
+    if len(closes) < 60:
+        raise HTTPException(status_code=422, detail="Not enough data")
+
+    e20 = ema(closes, 20)
+    e50 = ema(closes, 50)
+    rsi = calculate_rsi(closes)
+
+    direction = "WAIT"
+    score = 50
+    reason = "شرایط ورود کامل نیست."
+
+    if e20 > e50 and 50 <= rsi < 70:
+        direction = "BUY"
+        score = 75
+        reason = "روند صعودی؛ EMA20 بالاتر از EMA50 است."
+    elif e20 < e50 and 30 < rsi <= 50:
+        direction = "SELL"
+        score = 75
+        reason = "روند نزولی؛ EMA20 پایین‌تر از EMA50 است."
+
+    return {
+        "symbol": symbol.upper(),
+        "direction": direction,
+        "score": score,
+        "last_price": closes[-1],
+        "ema20": e20,
+        "ema50": e50,
+        "rsi14": round(rsi, 2),
+        "reason": reason,
+        "warning": "تحلیل آموزشی است؛ سفارش واقعی اجرا نمی‌شود."
     }
