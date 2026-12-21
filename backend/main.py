@@ -5,7 +5,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Reza Trader API", version="1.1.0")
+app = FastAPI(title="Reza Trader API", version="1.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -16,18 +16,26 @@ app.add_middleware(
 )
 
 TWELVEDATA_API_KEY = os.getenv("TWELVEDATA_API_KEY", "").strip()
-ALT_API = "https://api.alternative.me/v2/ticker/"
+NOBITEX_API = "https://apiv2.nobitex.ir"
 TWELVE_API = "https://api.twelvedata.com"
 
 CRYPTO_SYMBOLS = {
-    "BTCUSD": "BTC",
-    "ETHUSD": "ETH",
-    "BNBUSD": "BNB",
-    "SOLUSD": "SOL",
-    "XRPUSD": "XRP",
-    "DOGEUSD": "DOGE",
-    "LTCUSD": "LTC",
-    "TONUSD": "TON",
+    "BTCUSD": "BTCUSDT",
+    "BTCUSDT": "BTCUSDT",
+    "ETHUSD": "ETHUSDT",
+    "ETHUSDT": "ETHUSDT",
+    "BNBUSD": "BNBUSDT",
+    "BNBUSDT": "BNBUSDT",
+    "SOLUSD": "SOLUSDT",
+    "SOLUSDT": "SOLUSDT",
+    "XRPUSD": "XRPUSDT",
+    "XRPUSDT": "XRPUSDT",
+    "DOGEUSD": "DOGEUSDT",
+    "DOGEUSDT": "DOGEUSDT",
+    "LTCUSD": "LTCUSDT",
+    "LTCUSDT": "LTCUSDT",
+    "TONUSD": "TONUSDT",
+    "TONUSDT": "TONUSDT",
 }
 
 FOREX_SYMBOLS = {
@@ -40,6 +48,9 @@ FOREX_SYMBOLS = {
     "XAUUSD": "XAU/USD",
 }
 
+QUOTE_CACHE = {}
+CACHE_SECONDS = 15
+
 
 def get_json(url, params=None):
     try:
@@ -47,7 +58,7 @@ def get_json(url, params=None):
             url,
             params=params,
             timeout=20,
-            headers={"User-Agent": "RezaTrader/1.1"}
+            headers={"User-Agent": "RezaTrader/1.2"}
         )
         response.raise_for_status()
         return response.json()
@@ -58,29 +69,73 @@ def get_json(url, params=None):
         )
 
 
-def crypto_prices():
+def nobitex_quote(market_symbol):
+    now = time.time()
+    cached = QUOTE_CACHE.get(market_symbol)
+
+    if cached and now - cached["_cached_at"] < CACHE_SECONDS:
+        return cached["data"]
+
     data = get_json(
-        ALT_API,
-        {"limit": 0, "convert": "USD"}
+        NOBITEX_API + "/v3/orderbook/" + market_symbol
     )
 
-    records = data.get("data", {})
-    if isinstance(records, dict):
-        records = list(records.values())
+    if data.get("status") != "ok":
+        raise HTTPException(
+            status_code=503,
+            detail="Nobitex market unavailable: " + market_symbol
+        )
 
-    result = {}
-    for item in records:
-        symbol = str(item.get("symbol", "")).upper()
-        quote = item.get("quotes", {}).get("USD", {})
-        price = quote.get("price")
+    price = data.get("lastTradePrice")
 
-        if price is not None:
-            result[symbol] = {
-                "price": float(price),
-                "change_pct": quote.get("percent_change_24h"),
-                "updated_at": item.get("last_updated"),
-                "source": "Alternative.me"
-            }
+    if price is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Nobitex did not return lastTradePrice."
+        )
+
+    try:
+        price = float(price)
+    except (TypeError, ValueError):
+        raise HTTPException(
+            status_code=503,
+            detail="Invalid price returned by Nobitex."
+        )
+
+    if price <= 0:
+        raise HTTPException(
+            status_code=503,
+            detail="Invalid market price."
+        )
+
+    last_update = data.get("lastUpdate")
+    updated_at = None
+
+    if last_update is not None:
+        try:
+            updated_at = int(last_update) // 1000
+        except (TypeError, ValueError):
+            updated_at = None
+
+    result = {
+        "symbol": market_symbol,
+        "price": price,
+        "change_pct": None,
+        "source": "Nobitex",
+        "market": market_symbol,
+        "quote_currency": "USDT",
+        "updated_at": updated_at,
+        "age_seconds": (
+            max(0, int(now) - updated_at)
+            if updated_at is not None else None
+        ),
+        "warning": "Last traded price from Nobitex. USDT is not exactly USD."
+    }
+
+    QUOTE_CACHE[market_symbol] = {
+        "_cached_at": now,
+        "data": result
+    }
 
     return result
 
@@ -89,29 +144,12 @@ def quote(symbol):
     symbol = symbol.upper().replace("/", "")
 
     if symbol in CRYPTO_SYMBOLS:
-        prices = crypto_prices()
-        coin = CRYPTO_SYMBOLS[symbol]
+        market_symbol = CRYPTO_SYMBOLS[symbol]
+        item = nobitex_quote(market_symbol)
 
-        if coin not in prices:
-            raise HTTPException(
-                status_code=404,
-                detail="Symbol not available from Alternative.me"
-            )
-
-        item = prices[coin]
-        age = None
-        if item.get("updated_at"):
-            age = max(0, int(time.time()) - int(item["updated_at"]))
-
-        return {
-            "symbol": symbol,
-            "price": item["price"],
-            "change_pct": item["change_pct"],
-            "source": item["source"],
-            "updated_at": item["updated_at"],
-            "age_seconds": age,
-            "warning": "Reference price; not a one-minute trading feed."
-        }
+        result = dict(item)
+        result["symbol"] = symbol
+        return result
 
     if symbol in FOREX_SYMBOLS:
         if not TWELVEDATA_API_KEY:
@@ -150,7 +188,7 @@ def get_candles(symbol, interval="15min", outputsize=100):
     if symbol in CRYPTO_SYMBOLS:
         raise HTTPException(
             status_code=503,
-            detail="Reliable crypto candle feed is not configured. No signal generated."
+            detail="Crypto candle feed is not configured. No signal generated."
         )
 
     if symbol not in FOREX_SYMBOLS:
@@ -180,6 +218,7 @@ def get_candles(symbol, interval="15min", outputsize=100):
         )
 
     candles = []
+
     for item in reversed(data["values"]):
         try:
             candles.append({
@@ -209,7 +248,9 @@ def ema(values, period):
     result = sum(values[:period]) / period
 
     for value in values[period:]:
-        result = (value * multiplier) + (result * (1 - multiplier))
+        result = (value * multiplier) + (
+            result * (1 - multiplier)
+        )
 
     return result
 
@@ -241,6 +282,7 @@ def atr(candles, period=14):
         return None
 
     ranges = []
+
     for i in range(1, len(candles)):
         current = candles[i]
         previous = candles[i - 1]["close"]
@@ -313,7 +355,7 @@ def analyze(symbol, interval):
         "rsi14": round(r14, 2) if r14 is not None else None,
         "atr14": a14,
         "reason": "; ".join(reasons),
-        "warning": "Technical analysis only. Confirm independently. No live orders.",
+        "warning": "Technical analysis only. No live orders.",
         "source": "Twelve Data"
     }
 
@@ -323,7 +365,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "live_orders": False
     }
 
@@ -333,7 +375,7 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "1.1.0",
+        "version": "1.2.0",
         "live_orders": False
     }
 
@@ -348,11 +390,13 @@ def markets():
     symbols = [
         "BTCUSD", "ETHUSD", "BNBUSD",
         "SOLUSD", "XRPUSD", "DOGEUSD",
+        "LTCUSD", "TONUSD",
         "EURUSD", "GBPUSD", "USDJPY",
         "XAUUSD"
     ]
 
     results = []
+
     for symbol in symbols:
         try:
             results.append(quote(symbol))
