@@ -276,7 +276,10 @@ if ('serviceWorker' in navigator) {
 
 // اتصال امن به سرور
 const DEFAULT_API_BASE = 'https://reza-trader-api.onrender.com';
-const apiRead = () => String(read('apiBase', '') || DEFAULT_API_BASE).trim().replace(/\/$/, '');
+const apiRead = () => {
+  const saved = String(read('apiBase', '') ?? '').trim().replace(/\/+$/, '');
+  return saved || DEFAULT_API_BASE;
+};
 const authToken = () => read('authToken', '');
 
 async function api(path, opts = {}) {
@@ -612,14 +615,11 @@ let marketRefreshKick = null;
 function startMarketRefresh() {
   if (marketRefreshTimer) clearInterval(marketRefreshTimer);
   if (marketRefreshKick) clearTimeout(marketRefreshKick);
-  if (!apiRead()) return;
 
-  // کمی تأخیر برای آماده شدن Safari/PWA و شبکه
-  marketRefreshKick = setTimeout(() => {
-    if (!document.hidden && navigator.onLine) refreshQuotes();
-  }, 700);
+  // دریافت فوری در شروع؛ حتی اگر تنظیمات محلی قبلی خالی یا خراب باشد.
+  if (navigator.onLine) refreshQuotes();
 
-  // تازه‌سازی دوره‌ای فقط یک زمان‌بند فعال
+  // تازه‌سازی دوره‌ای در زمان فعال بودن اپ
   marketRefreshTimer = setInterval(() => {
     if (!document.hidden && navigator.onLine) refreshQuotes();
   }, 60000);
@@ -634,16 +634,17 @@ if (apiBaseInput) {
 
 window.addEventListener('online', startMarketRefresh);
 window.addEventListener('focus', () => {
-  if (!document.hidden) refreshQuotes();
+  if (!document.hidden && navigator.onLine) refreshQuotes();
 });
 window.addEventListener('pageshow', () => {
-  if (apiRead()) startMarketRefresh();
+  if (navigator.onLine) startMarketRefresh();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && apiRead()) refreshQuotes();
+  if (!document.hidden && navigator.onLine) refreshQuotes();
 });
 
-if (apiRead()) startMarketRefresh();
+// اجرای قطعی اولین دریافت پس از بارگذاری اسکریپت
+startMarketRefresh();
 
 // تحلیل تکنیکال
 function renderCandles(candles) {
