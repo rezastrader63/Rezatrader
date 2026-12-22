@@ -5,7 +5,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Reza Trader API", version="1.2.0")
+app = FastAPI(title="Reza Trader API", version="1.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -15,27 +15,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+NOBITEX = "https://apiv2.nobitex.ir"
+TWELVE = "https://api.twelvedata.com"
 TWELVEDATA_API_KEY = os.getenv("TWELVEDATA_API_KEY", "").strip()
-NOBITEX_API = "https://apiv2.nobitex.ir"
-TWELVE_API = "https://api.twelvedata.com"
 
-CRYPTO_SYMBOLS = {
+# Major crypto pairs supported through Nobitex USDT markets.
+CRYPTO_ALIASES = {
     "BTCUSD": "BTCUSDT",
-    "BTCUSDT": "BTCUSDT",
     "ETHUSD": "ETHUSDT",
-    "ETHUSDT": "ETHUSDT",
     "BNBUSD": "BNBUSDT",
-    "BNBUSDT": "BNBUSDT",
     "SOLUSD": "SOLUSDT",
-    "SOLUSDT": "SOLUSDT",
     "XRPUSD": "XRPUSDT",
-    "XRPUSDT": "XRPUSDT",
     "DOGEUSD": "DOGEUSDT",
-    "DOGEUSDT": "DOGEUSDT",
     "LTCUSD": "LTCUSDT",
-    "LTCUSDT": "LTCUSDT",
     "TONUSD": "TONUSDT",
-    "TONUSDT": "TONUSDT",
 }
 
 FOREX_SYMBOLS = {
@@ -45,10 +38,31 @@ FOREX_SYMBOLS = {
     "AUDUSD": "AUD/USD",
     "USDCAD": "USD/CAD",
     "USDCHF": "USD/CHF",
+    "NZDUSD": "NZD/USD",
+    "EURGBP": "EUR/GBP",
+    "EURJPY": "EUR/JPY",
+    "EURCHF": "EUR/CHF",
+    "EURAUD": "EUR/AUD",
+    "EURCAD": "EUR/CAD",
+    "EURNZD": "EUR/NZD",
+    "GBPJPY": "GBP/JPY",
+    "GBPCHF": "GBP/CHF",
+    "GBPAUD": "GBP/AUD",
+    "GBPCAD": "GBP/CAD",
+    "GBPNZD": "GBP/NZD",
+    "AUDJPY": "AUD/JPY",
+    "AUDCAD": "AUD/CAD",
+    "AUDCHF": "AUD/CHF",
+    "AUDNZD": "AUD/NZD",
+    "CADJPY": "CAD/JPY",
+    "CHFJPY": "CHF/JPY",
+    "NZDJPY": "NZD/JPY",
+    "NZDCAD": "NZD/CAD",
+    "NZDCHF": "NZD/CHF",
     "XAUUSD": "XAU/USD",
 }
 
-QUOTE_CACHE = {}
+CACHE = {}
 CACHE_SECONDS = 15
 
 
@@ -58,108 +72,159 @@ def get_json(url, params=None):
             url,
             params=params,
             timeout=20,
-            headers={"User-Agent": "RezaTrader/1.2"}
+            headers={"User-Agent": "RezaTrader/1.3"}
         )
         response.raise_for_status()
         return response.json()
     except requests.RequestException as exc:
         raise HTTPException(
             status_code=503,
-            detail="Market data provider unavailable: " + str(exc)
+            detail="Market provider unavailable: " + str(exc)
         )
 
 
-def nobitex_quote(market_symbol):
+def cached(key, loader, seconds=CACHE_SECONDS):
     now = time.time()
-    cached = QUOTE_CACHE.get(market_symbol)
+    item = CACHE.get(key)
 
-    if cached and now - cached["_cached_at"] < CACHE_SECONDS:
-        return cached["data"]
+    if item and now - item["time"] < seconds:
+        return item["data"]
 
-    data = get_json(
-        NOBITEX_API + "/v3/orderbook/" + market_symbol
+    data = loader()
+    CACHE[key] = {"time": now, "data": data}
+    return data
+
+
+def nobitex_stats():
+    data = cached(
+        "nobitex_stats",
+        lambda: get_json(NOBITEX + "/market/stats"),
+        20
     )
 
     if data.get("status") != "ok":
         raise HTTPException(
             status_code=503,
-            detail="Nobitex market unavailable: " + market_symbol
+            detail="Nobitex market statistics unavailable."
         )
 
-    price = data.get("lastTradePrice")
+    return data.get("stats", {})
 
-    if price is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Nobitex did not return lastTradePrice."
-        )
 
-    try:
-        price = float(price)
-    except (TypeError, ValueError):
-        raise HTTPException(
-            status_code=503,
-            detail="Invalid price returned by Nobitex."
-        )
+def nobitex_quote(market):
+    market = market.upper()
 
-    if price <= 0:
-        raise HTTPException(
-            status_code=503,
-            detail="Invalid market price."
-        )
+    def load():
+        data = get_json(NOBITEX + "/v3/orderbook/" + market)
 
-    last_update = data.get("lastUpdate")
-    updated_at = None
+        if data.get("status") != "ok":
+            raise HTTPException(
+                status_code=503,
+                detail="Nobitex market unavailable: " + market
+            )
 
-    if last_update is not None:
+        price = data.get("lastTradePrice")
+
+        if price is None or float(price) <= 0:
+            raise HTTPException(
+                status_code=503,
+                detail="No valid last trade price for " + market
+            )
+
+        updated = data.get("lastUpdate")
+        updated = int(updated) // 1000 if updated else None
+
+        stats = nobitex_stats()
+        stat = stats.get(market.lower(), {})
+        if not stat:
+            stat = stats.get(market, {})
+
+        return {
+            "market": market,
+            "price": float(price),
+            "change_pct": (
+                float(stat["dayChange"])
+                if stat.get("dayChange") is not None else None
+            ),
+            "source": "Nobitex",
+            "quote_currency": "USDT",
+            "updated_at": updated,
+            "age_seconds": (
+                max(0, int(time.time()) - updated)
+                if updated else None
+            ),
+            "warning": "USDT quote. It may differ slightly from USD."
+        }
+
+    return cached("quote_" + market, load, 10)
+
+
+def crypto_catalog():
+    stats = nobitex_stats()
+    markets = []
+
+    for key, item in stats.items():
+        pair = str(key).upper().replace("-", "")
+
+        if not pair.endswith("USDT"):
+            continue
+
+        base = pair[:-4]
+        if not base or not isinstance(item, dict):
+            continue
+
+        latest = item.get("latest")
+        if latest is None:
+            continue
+
         try:
-            updated_at = int(last_update) // 1000
+            price = float(latest)
         except (TypeError, ValueError):
-            updated_at = None
+            continue
 
-    result = {
-        "symbol": market_symbol,
-        "price": price,
-        "change_pct": None,
-        "source": "Nobitex",
-        "market": market_symbol,
-        "quote_currency": "USDT",
-        "updated_at": updated_at,
-        "age_seconds": (
-            max(0, int(now) - updated_at)
-            if updated_at is not None else None
-        ),
-        "warning": "Last traded price from Nobitex. USDT is not exactly USD."
-    }
+        if price <= 0:
+            continue
 
-    QUOTE_CACHE[market_symbol] = {
-        "_cached_at": now,
-        "data": result
-    }
+        change = item.get("dayChange")
+        try:
+            change = float(change) if change is not None else None
+        except (TypeError, ValueError):
+            change = None
 
-    return result
+        markets.append({
+            "symbol": pair,
+            "market": pair,
+            "base": base,
+            "price": price,
+            "change_pct": change,
+            "source": "Nobitex",
+            "quote_currency": "USDT",
+            "status": "available"
+        })
+
+    markets.sort(key=lambda x: x["symbol"])
+    return markets
 
 
 def quote(symbol):
     symbol = symbol.upper().replace("/", "")
 
-    if symbol in CRYPTO_SYMBOLS:
-        market_symbol = CRYPTO_SYMBOLS[symbol]
-        item = nobitex_quote(market_symbol)
+    market = CRYPTO_ALIASES.get(symbol, symbol)
 
-        result = dict(item)
-        result["symbol"] = symbol
-        return result
+    if market.endswith("USDT"):
+        item = dict(nobitex_quote(market))
+        item["symbol"] = symbol
+        return item
 
     if symbol in FOREX_SYMBOLS:
         if not TWELVEDATA_API_KEY:
             raise HTTPException(
                 status_code=503,
-                detail="Forex and gold feed needs a Twelve Data API key."
+                detail="Forex and gold require a Twelve Data API key."
             )
 
         data = get_json(
-            TWELVE_API + "/price",
+            TWELVE + "/price",
             {
                 "symbol": FOREX_SYMBOLS[symbol],
                 "apikey": TWELVEDATA_API_KEY
@@ -176,7 +241,8 @@ def quote(symbol):
             "symbol": symbol,
             "price": float(data["price"]),
             "change_pct": None,
-            "source": "Twelve Data"
+            "source": "Twelve Data",
+            "quote_currency": "USD"
         }
 
     raise HTTPException(status_code=404, detail="Unsupported symbol")
@@ -185,10 +251,10 @@ def quote(symbol):
 def get_candles(symbol, interval="15min", outputsize=100):
     symbol = symbol.upper().replace("/", "")
 
-    if symbol in CRYPTO_SYMBOLS:
+    if symbol.endswith("USDT") or symbol in CRYPTO_ALIASES:
         raise HTTPException(
             status_code=503,
-            detail="Crypto candle feed is not configured. No signal generated."
+            detail="Crypto candles are not enabled yet. No signal generated."
         )
 
     if symbol not in FOREX_SYMBOLS:
@@ -201,7 +267,7 @@ def get_candles(symbol, interval="15min", outputsize=100):
         )
 
     data = get_json(
-        TWELVE_API + "/time_series",
+        TWELVE + "/time_series",
         {
             "symbol": FOREX_SYMBOLS[symbol],
             "interval": interval,
@@ -248,9 +314,7 @@ def ema(values, period):
     result = sum(values[:period]) / period
 
     for value in values[period:]:
-        result = (value * multiplier) + (
-            result * (1 - multiplier)
-        )
+        result = value * multiplier + result * (1 - multiplier)
 
     return result
 
@@ -336,13 +400,7 @@ def analyze(symbol, interval):
             reasons.append("RSI oversold")
 
     score = max(0, min(100, score))
-
-    if score >= 70:
-        direction = "BUY"
-    elif score <= 30:
-        direction = "SELL"
-    else:
-        direction = "WAIT"
+    direction = "BUY" if score >= 70 else "SELL" if score <= 30 else "WAIT"
 
     return {
         "symbol": symbol,
@@ -365,7 +423,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "1.2.0",
+        "version": "1.3.0",
         "live_orders": False
     }
 
@@ -375,8 +433,10 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "1.2.0",
-        "live_orders": False
+        "version": "1.3.0",
+        "live_orders": False,
+        "nobitex": "enabled",
+        "forex": "enabled" if TWELVEDATA_API_KEY else "api_key_required"
     }
 
 
@@ -387,32 +447,35 @@ def market_quote(symbol: str):
 
 @app.get("/api/markets")
 def markets():
-    symbols = [
-        "BTCUSD", "ETHUSD", "BNBUSD",
-        "SOLUSD", "XRPUSD", "DOGEUSD",
-        "LTCUSD", "TONUSD",
-        "EURUSD", "GBPUSD", "USDJPY",
-        "XAUUSD"
-    ]
+    crypto = crypto_catalog()
 
-    results = []
+    forex = []
+    for symbol, provider_symbol in FOREX_SYMBOLS.items():
+        forex.append({
+            "symbol": symbol,
+            "provider_symbol": provider_symbol,
+            "source": "Twelve Data",
+            "status": (
+                "configured" if TWELVEDATA_API_KEY
+                else "api_key_required"
+            ),
+            "price": None
+        })
 
-    for symbol in symbols:
-        try:
-            results.append(quote(symbol))
-        except HTTPException as exc:
-            results.append({
-                "symbol": symbol,
-                "price": None,
-                "status": "unavailable",
-                "error": exc.detail
-            })
-
-    return {"markets": results}
+    return {
+        "markets": crypto + forex,
+        "crypto_count": len(crypto),
+        "forex_count": len(forex),
+        "live_orders": False
+    }
 
 
 @app.get("/api/candles")
-def candles(symbol: str, interval: str = "15min", outputsize: int = 100):
+def candles(
+    symbol: str,
+    interval: str = "15min",
+    outputsize: int = 100
+):
     return {
         "symbol": symbol,
         "interval": interval,
