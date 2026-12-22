@@ -5,7 +5,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Reza Trader API", version="1.3.0")
+app = FastAPI(title="Reza Trader API", version="1.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,6 +64,13 @@ FOREX_SYMBOLS = {
 
 CACHE = {}
 CACHE_SECONDS = 15
+
+# Basic-plan quota protection: 4 symbols every 8 minutes (~720 credits/day).
+FOREX_BATCH_SIZE = 4
+FOREX_REFRESH_SECONDS = 480
+FOREX_PRICE_CACHE = {}
+FOREX_ROTATION_INDEX = 0
+FOREX_NEXT_REFRESH = 0
 
 
 def get_json(url, params=None):
@@ -423,7 +430,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "1.3.0",
+        "version": "1.4.0",
         "live_orders": False
     }
 
@@ -445,21 +452,82 @@ def market_quote(symbol: str):
     return quote(symbol)
 
 
+def refresh_forex_prices():
+    global FOREX_ROTATION_INDEX, FOREX_NEXT_REFRESH
+
+    if not TWELVEDATA_API_KEY:
+        return
+
+    now = time.time()
+    if now < FOREX_NEXT_REFRESH:
+        return
+
+    symbols = list(FOREX_SYMBOLS.items())
+    if not symbols:
+        return
+
+    batch = []
+    for offset in range(min(FOREX_BATCH_SIZE, len(symbols))):
+        index = (FOREX_ROTATION_INDEX + offset) % len(symbols)
+        batch.append(symbols[index])
+
+    # Schedule first to prevent simultaneous visitors causing duplicate calls.
+    FOREX_ROTATION_INDEX = (FOREX_ROTATION_INDEX + len(batch)) % len(symbols)
+    FOREX_NEXT_REFRESH = now + FOREX_REFRESH_SECONDS
+
+    for symbol, provider_symbol in batch:
+        try:
+            data = get_json(
+                TWELVE + "/price",
+                {"symbol": provider_symbol, "apikey": TWELVEDATA_API_KEY}
+            )
+            if "price" not in data:
+                raise ValueError(data.get("message", "Price unavailable"))
+
+            price = float(data["price"])
+            if price <= 0:
+                raise ValueError("Invalid price")
+
+            FOREX_PRICE_CACHE[symbol] = {
+                "price": price,
+                "updated_at": int(time.time()),
+                "source": "Twelve Data",
+                "status": "available",
+                "error": None
+            }
+        except (HTTPException, ValueError, TypeError) as exc:
+            previous = FOREX_PRICE_CACHE.get(symbol, {})
+            previous["error"] = str(
+                exc.detail if isinstance(exc, HTTPException) else exc
+            )
+            previous["status"] = (
+                "stale" if previous.get("price") is not None else "unavailable"
+            )
+            FOREX_PRICE_CACHE[symbol] = previous
+
+
 @app.get("/api/markets")
 def markets():
     crypto = crypto_catalog()
+    refresh_forex_prices()
 
     forex = []
+    now = int(time.time())
     for symbol, provider_symbol in FOREX_SYMBOLS.items():
+        cached_price = FOREX_PRICE_CACHE.get(symbol, {})
+        updated_at = cached_price.get("updated_at")
         forex.append({
             "symbol": symbol,
             "provider_symbol": provider_symbol,
             "source": "Twelve Data",
             "status": (
-                "configured" if TWELVEDATA_API_KEY
-                else "api_key_required"
+                cached_price.get("status", "queued")
+                if TWELVEDATA_API_KEY else "api_key_required"
             ),
-            "price": None
+            "price": cached_price.get("price"),
+            "updated_at": updated_at,
+            "age_seconds": max(0, now - updated_at) if updated_at else None,
+            "error": cached_price.get("error")
         })
 
     return {
