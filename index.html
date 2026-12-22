@@ -80,8 +80,30 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 2.1 · حساب ابری و تحلیل آزمایشی، بدون اجرای زنده</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 2.9 · حساب آزمایشی، بدون اجرای زنده</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=2.8"></script>
+<script>
+(function () {
+  if (!('serviceWorker' in navigator)) return;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (reloaded) return;
+    reloaded = true;
+    try {
+      if (sessionStorage.getItem('rtpro_sw_reload') === '1') return;
+      sessionStorage.setItem('rtpro_sw_reload', '1');
+    } catch (_) {}
+    location.reload();
+  });
+  window.addEventListener('load', async function () {
+    try {
+      const registration = await navigator.serviceWorker.register('./sw.js');
+      await registration.update();
+      if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+    } catch (_) {}
+  });
+})();
+</script>
+<script src="app.js?v=2.9"></script>
 </body></html>
