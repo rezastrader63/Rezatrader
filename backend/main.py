@@ -258,14 +258,14 @@ def quote(symbol):
 def get_candles(symbol, interval="15min", outputsize=100):
     symbol = symbol.upper().replace("/", "")
 
-    if symbol.endswith("USDT") or symbol in CRYPTO_ALIASES:
-        raise HTTPException(
-            status_code=503,
-            detail="Crypto candles are not enabled yet. No signal generated."
-        )
-
-    if symbol not in FOREX_SYMBOLS:
-        raise HTTPException(status_code=404, detail="Unsupported symbol")
+    if symbol in FOREX_SYMBOLS:
+        provider_symbol = FOREX_SYMBOLS[symbol]
+    else:
+        crypto_symbol = CRYPTO_ALIASES.get(symbol, symbol)
+        if crypto_symbol.endswith("USDT"):
+            provider_symbol = crypto_symbol[:-4] + "/USD"
+        else:
+            raise HTTPException(status_code=404, detail="Unsupported symbol")
 
     if not TWELVEDATA_API_KEY:
         raise HTTPException(
@@ -276,7 +276,7 @@ def get_candles(symbol, interval="15min", outputsize=100):
     data = get_json(
         TWELVE + "/time_series",
         {
-            "symbol": FOREX_SYMBOLS[symbol],
+            "symbol": provider_symbol,
             "interval": interval,
             "outputsize": outputsize,
             "apikey": TWELVEDATA_API_KEY,
@@ -407,7 +407,7 @@ def analyze(symbol, interval):
             reasons.append("RSI oversold")
 
     score = max(0, min(100, score))
-    direction = "BUY" if score >= 70 else "SELL" if score <= 30 else "WAIT"
+    direction = "BUY" if score >= 75 else "SELL" if score <= 25 else "WAIT"
 
     return {
         "symbol": symbol,
@@ -415,6 +415,11 @@ def analyze(symbol, interval):
         "direction": direction,
         "score": score,
         "last_price": last,
+        "entry": last if direction != "WAIT" else None,
+        "stop_loss": (last - 1.5 * a14 if direction == "BUY" else last + 1.5 * a14) if direction != "WAIT" and a14 else None,
+        "take_profit": (last + 3 * a14 if direction == "BUY" else last - 3 * a14) if direction != "WAIT" and a14 else None,
+        "risk_reward": 2.0 if direction != "WAIT" and a14 else None,
+        "confidence": score if direction == "BUY" else 100 - score if direction == "SELL" else 50,
         "ema20": e20,
         "ema50": e50,
         "rsi14": round(r14, 2) if r14 is not None else None,
@@ -440,7 +445,7 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "1.3.0",
+        "version": "1.4.0",
         "live_orders": False,
         "nobitex": "enabled",
         "forex": "enabled" if TWELVEDATA_API_KEY else "api_key_required"
