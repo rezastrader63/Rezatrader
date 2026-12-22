@@ -431,36 +431,48 @@ async function refreshQuotes() {
     const data = await api('/api/markets');
     const markets = Array.isArray(data.markets) ? data.markets : [];
 
-    // دریافت قیمت نمادهای واچ‌لیست
+    // Use prices already returned by the market catalog; avoid repeated provider calls.
+    const marketMap = new Map(markets.map(x => [x.symbol, x]));
+    const aliases = {
+      BTCUSD: 'BTCUSDT', ETHUSD: 'ETHUSDT', BNBUSD: 'BNBUSDT',
+      SOLUSD: 'SOLUSDT', XRPUSD: 'XRPUSDT', DOGEUSD: 'DOGEUSDT',
+      LTCUSD: 'LTCUSDT', TONUSD: 'TONUSDT'
+    };
+
     const watchResults = await Promise.all(
       watch.map(async symbol => {
-        try {
-          const q = await api(
-            '/api/market/quote/' + encodeURIComponent(symbol)
-          );
+        const marketSymbol = aliases[symbol] || symbol;
+        const item = marketMap.get(marketSymbol);
 
+        if (item && item.price != null && Number(item.price) > 0) {
           return {
-            symbol,
-            price: Number(q.price),
-            source: q.source || 'API',
-            change: q.change_pct,
-            error: null
-          };
-        } catch (e) {
-          return {
-            symbol,
-            price: null,
-            source: '',
-            change: null,
-            error: e.message
+            symbol, price: Number(item.price), source: item.source || 'API',
+            change: item.change_pct, age: item.age_seconds, error: null
           };
         }
+
+        if (!item) {
+          try {
+            const q = await api('/api/market/quote/' + encodeURIComponent(symbol));
+            return {
+              symbol, price: Number(q.price), source: q.source || 'API',
+              change: q.change_pct, age: q.age_seconds, error: null
+            };
+          } catch (e) {
+            return { symbol, price: null, source: '', change: null, age: null, error: e.message };
+          }
+        }
+
+        return {
+          symbol, price: null, source: item.source || '',
+          change: item.change_pct, age: item.age_seconds,
+          error: item.status === 'queued' ? 'در صف دریافت قیمت' :
+            (item.error || 'قیمت هنوز دریافت نشده است')
+        };
       })
     );
 
-    const quoteMap = new Map(
-      watchResults.map(x => [x.symbol, x])
-    );
+    const quoteMap = new Map(watchResults.map(x => [x.symbol, x]));
 
     // نمایش واچ‌لیست
     if ($('#watchlist')) {
@@ -517,20 +529,22 @@ async function refreshQuotes() {
     const forex = markets.filter(x => x.source === 'Twelve Data');
 
     const forexRows = forex.map(x => {
-      const quote = quoteMap.get(x.symbol);
-      const price = quote && quote.price != null
-        ? quote.price.toLocaleString('en-US', {
-            maximumFractionDigits: 6
-          })
+      const price = x.price != null && Number(x.price) > 0
+        ? Number(x.price).toLocaleString('en-US', { maximumFractionDigits: 6 })
         : '--';
 
-      let detail = x.status === 'configured'
-        ? 'قیمت از ارائه‌دهنده فارکس'
-        : 'برای قیمت زنده نیاز به کلید Twelve Data';
+      let detail = x.status === 'available' || x.status === 'stale'
+        ? 'Twelve Data'
+        : x.status === 'queued'
+          ? 'در صف دریافت قیمت'
+          : 'برای قیمت زنده نیاز به کلید Twelve Data';
 
-      if (quote && quote.error) {
-        detail = quote.error;
+      if (x.age_seconds != null) {
+        detail += ' · به‌روزرسانی ' +
+          (x.age_seconds < 60 ? 'کمتر از یک دقیقه قبل' :
+            fa(Math.floor(x.age_seconds / 60)) + ' دقیقه قبل');
       }
+      if (x.error && x.price == null) detail = x.error;
 
       return `
         <div class="market-row">
