@@ -605,51 +605,53 @@ async function refreshQuotes() {
 $('#refreshQuotes')?.addEventListener('click', refreshQuotes);
 
 // تحلیل تکنیکال
+function renderCandles(candles) {
+  const box = $('#priceChart');
+  if (!box || !candles.length) return;
+  const width = 900, height = 300, pad = 18;
+  const values = candles.flatMap(c => [c.high, c.low]);
+  const max = Math.max(...values), min = Math.min(...values);
+  const range = max - min || 1;
+  const y = v => pad + (max - v) / range * (height - 2 * pad);
+  const slot = (width - 2 * pad) / candles.length;
+  const bodyW = Math.max(2, Math.min(9, slot * .58));
+  const shapes = candles.map((c, i) => {
+    const x = pad + i * slot + slot / 2;
+    const up = c.close >= c.open;
+    const top = y(Math.max(c.open, c.close));
+    const bottom = y(Math.min(c.open, c.close));
+    const color = up ? '#42d8b1' : '#ff7183';
+    return '<line x1="' + x + '" y1="' + y(c.high) + '" x2="' + x + '" y2="' + y(c.low) + '" stroke="' + color + '" stroke-width="1.3"/><rect x="' + (x-bodyW/2) + '" y="' + top + '" width="' + bodyW + '" height="' + Math.max(1.5,bottom-top) + '" rx="1" fill="' + color + '"/>';
+  }).join('');
+  const grid = [0,1,2,3].map(i => { const gy = pad + i*(height-2*pad)/3; return '<line x1="' + pad + '" y1="' + gy + '" x2="' + (width-pad) + '" y2="' + gy + '" stroke="#26364c" stroke-dasharray="4 5"/>'; }).join('');
+  box.innerHTML = '<svg viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="نمودار کندلی">' + grid + shapes + '</svg>';
+}
+
+async function loadChart(symbol, interval) {
+  const status = $('#chartStatus');
+  if (status) status.textContent = 'در حال دریافت کندل‌ها…';
+  const d = await api('/api/candles?symbol=' + encodeURIComponent(symbol) + '&interval=' + encodeURIComponent(interval) + '&outputsize=100');
+  renderCandles(d.candles || []);
+  if (status) status.textContent = fa((d.candles || []).length) + ' کندل · ' + symbol + ' · ' + interval;
+}
+
 $('#runAnalysis')?.addEventListener('click', async () => {
   const box = $('#analysisResult');
   if (!box) return;
-
   box.textContent = 'در حال دریافت کندل و تحلیل…';
-
+  const s = $('#autoSymbol').value, iv = $('#autoInterval').value;
   try {
-    const s = $('#autoSymbol').value;
-    const iv = $('#autoInterval').value;
-
-    const d = await api(
-      '/api/analysis/' + encodeURIComponent(s) +
-      '?interval=' + encodeURIComponent(iv)
-    );
-
-    box.innerHTML = `
-      <b>
-        ${escapeHtml(s)} ·
-        ${
-          d.direction === 'BUY'
-            ? 'خرید'
-            : d.direction === 'SELL'
-              ? 'فروش'
-              : 'انتظار'
-        }
-      </b>
-      <p>
-        قیمت آخر: ${Number(d.last_price).toFixed(5)}
-        | امتیاز الگوریتم: ${d.score}/100
-      </p>
-      <p>
-        EMA20: ${Number(d.ema20).toFixed(5)}
-        · EMA50: ${Number(d.ema50).toFixed(5)}
-        · RSI14: ${d.rsi14}
-      </p>
-      <small>
-        ${escapeHtml(d.reason)}
-        <br>${escapeHtml(d.warning)}
-      </small>
-    `;
-  } catch (e) {
-    box.textContent = e.message;
-  }
+    const results = await Promise.all([api('/api/analysis/' + encodeURIComponent(s) + '?interval=' + encodeURIComponent(iv)), loadChart(s, iv)]);
+    const d = results[0];
+    const direction = d.direction === 'BUY' ? 'خرید' : d.direction === 'SELL' ? 'فروش' : 'انتظار';
+    const price = v => v == null ? '—' : Number(v).toLocaleString('en-US', {maximumFractionDigits:6});
+    box.innerHTML = '<b>' + escapeHtml(s) + ' · ' + direction + ' · امتیاز ' + fa(d.score) + '/100</b>' +
+      '<p>قیمت: ' + price(d.last_price) + ' · RSI: ' + price(d.rsi14) + '</p>' +
+      '<p>EMA20: ' + price(d.ema20) + ' · EMA50: ' + price(d.ema50) + ' · ATR: ' + price(d.atr14) + '</p>' +
+      (d.direction === 'WAIT' ? '<p>شرایط ورود کامل نیست؛ فعلاً معامله‌ای پیشنهاد نمی‌شود.</p>' : '<p>ورود: ' + price(d.entry) + ' · حد ضرر: ' + price(d.stop_loss) + ' · حد سود: ' + price(d.take_profit) + ' · نسبت سود به زیان: 1:' + price(d.risk_reward) + '</p>') +
+      '<small>' + escapeHtml(d.reason) + '<br>' + escapeHtml(d.warning) + '</small>';
+  } catch(e) { box.textContent = e.message; if ($('#chartStatus')) $('#chartStatus').textContent = 'دریافت نمودار/تحلیل ناموفق بود.'; }
 });
-
 // همگام‌سازی ژورنال بعد از ثبت تحلیل
 $('#saveSignal')?.addEventListener('click', async () => {
   if (!authToken() || !journal.length) return;
