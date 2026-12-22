@@ -275,7 +275,8 @@ if ('serviceWorker' in navigator) {
 }
 
 // اتصال امن به سرور
-const apiRead = () => String(read('apiBase', '')).replace(/\/$/, '');
+const DEFAULT_API_BASE = 'https://reza-trader-api.onrender.com';
+const apiRead = () => String(read('apiBase', '') || DEFAULT_API_BASE).trim().replace(/\/$/, '');
 const authToken = () => read('authToken', '');
 
 async function api(path, opts = {}) {
