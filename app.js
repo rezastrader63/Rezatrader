@@ -604,6 +604,28 @@ async function refreshQuotes() {
 
 $('#refreshQuotes')?.addEventListener('click', refreshQuotes);
 
+// بارگذاری خودکار بازار و تازه‌سازی دوره‌ای بدون نیاز به فشردن دکمه
+let marketRefreshTimer = null;
+function startMarketRefresh() {
+  if (marketRefreshTimer) clearInterval(marketRefreshTimer);
+  if (!apiRead()) return;
+  refreshQuotes();
+  marketRefreshTimer = setInterval(() => {
+    if (!document.hidden && navigator.onLine) refreshQuotes();
+  }, 60000);
+}
+
+if (apiBaseInput) {
+  apiBaseInput.addEventListener('change', startMarketRefresh);
+}
+window.addEventListener('online', () => {
+  if (!document.hidden) refreshQuotes();
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && apiRead()) refreshQuotes();
+});
+if (apiRead()) startMarketRefresh();
+
 // تحلیل تکنیکال
 function renderCandles(candles) {
   const box = $('#priceChart');
