@@ -294,7 +294,7 @@ async function api(path, opts = {}) {
     headers.Authorization = 'Bearer ' + authToken();
   }
 
-  const res = await fetch(base + path, { ...opts, headers });
+  const res = await fetch(base + path, { ...opts, headers, cache: 'no-store', credentials: 'omit' });
   const data = await res.json().catch(() => ({
     detail: 'پاسخ سرور قابل خواندن نیست'
   }));
@@ -604,26 +604,44 @@ async function refreshQuotes() {
 
 $('#refreshQuotes')?.addEventListener('click', refreshQuotes);
 
-// بارگذاری خودکار بازار و تازه‌سازی دوره‌ای بدون نیاز به فشردن دکمه
+// دریافت خودکار قیمت‌ها در شروع، بازگشت به اپ و هنگام فعال بودن صفحه
 let marketRefreshTimer = null;
+let marketRefreshKick = null;
+
 function startMarketRefresh() {
   if (marketRefreshTimer) clearInterval(marketRefreshTimer);
+  if (marketRefreshKick) clearTimeout(marketRefreshKick);
   if (!apiRead()) return;
-  refreshQuotes();
+
+  // کمی تأخیر برای آماده شدن Safari/PWA و شبکه
+  marketRefreshKick = setTimeout(() => {
+    if (!document.hidden && navigator.onLine) refreshQuotes();
+  }, 700);
+
+  // تازه‌سازی دوره‌ای فقط یک زمان‌بند فعال
   marketRefreshTimer = setInterval(() => {
     if (!document.hidden && navigator.onLine) refreshQuotes();
   }, 60000);
 }
 
 if (apiBaseInput) {
-  apiBaseInput.addEventListener('change', startMarketRefresh);
+  apiBaseInput.addEventListener('change', () => {
+    write('apiBase', apiBaseInput.value.trim().replace(/\/$/, ''));
+    startMarketRefresh();
+  });
 }
-window.addEventListener('online', () => {
+
+window.addEventListener('online', startMarketRefresh);
+window.addEventListener('focus', () => {
   if (!document.hidden) refreshQuotes();
+});
+window.addEventListener('pageshow', () => {
+  if (apiRead()) startMarketRefresh();
 });
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && apiRead()) refreshQuotes();
 });
+
 if (apiRead()) startMarketRefresh();
 
 // تحلیل تکنیکال
@@ -686,20 +704,4 @@ $('#saveSignal')?.addEventListener('click', async () => {
   }
 });
 
-// به‌روزرسانی خودکار هر ۲ دقیقه
-setInterval(() => {
-  if (document.visibilityState === 'visible') {
-    refreshQuotes();
-  }
-}, 120000);
-
-// به‌روزرسانی هنگام برگشت به اپ
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
-    refreshQuotes();
-  }
-});
-
-window.addEventListener('focus', () => {
-  refreshQuotes();
-});
+// زمان‌بند خودکار واحد در بخش بالاتر مدیریت می‌شود.\n
