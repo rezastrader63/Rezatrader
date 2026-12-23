@@ -6,7 +6,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Reza Trader API", version="1.4.0")
+app = FastAPI(title="Reza Trader API", version="1.5.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -84,7 +84,13 @@ def get_json(url, params=None):
             headers={"User-Agent": "RezaTrader/3.0"}
         )
         response.raise_for_status()
-        return response.json()
+        try:
+            return response.json()
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=503,
+                detail="Market provider returned invalid JSON."
+            ) from exc
     except requests.RequestException as exc:
         raise HTTPException(
             status_code=503,
@@ -240,15 +246,20 @@ def quote(symbol):
             }
         )
 
-        if "price" not in data:
+        try:
+            price = float(data.get("price"))
+        except (TypeError, ValueError):
             raise HTTPException(
                 status_code=503,
                 detail=data.get("message", "Price unavailable")
             )
 
+        if price <= 0:
+            raise HTTPException(status_code=503, detail="Invalid market price.")
+
         return {
             "symbol": symbol,
-            "price": float(data["price"]),
+            "price": price,
             "change_pct": None,
             "source": "Twelve Data",
             "quote_currency": "USD"
@@ -457,8 +468,12 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "live_orders": False,
+        "providers": {
+            "crypto": "nobitex",
+            "forex_gold": "twelve_data" if TWELVEDATA_API_KEY else "api_key_required"
+        },
         "nobitex": "enabled",
         "forex": "enabled" if TWELVEDATA_API_KEY else "api_key_required"
     }
@@ -525,7 +540,14 @@ def refresh_forex_prices():
 
 @app.get("/api/markets")
 def markets():
-    crypto = crypto_catalog()
+    # Keep one provider outage from hiding every other market.
+    provider_errors = {}
+    try:
+        crypto = crypto_catalog()
+    except HTTPException as exc:
+        crypto = []
+        provider_errors["nobitex"] = exc.detail
+
     refresh_forex_prices()
 
     forex = []
@@ -551,6 +573,7 @@ def markets():
         "markets": crypto + forex,
         "crypto_count": len(crypto),
         "forex_count": len(forex),
+        "provider_errors": provider_errors,
         "live_orders": False
     }
 
