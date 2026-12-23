@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "tests/**"
       - "requirements.txt"
       - "app.js"
       - "index.html"
