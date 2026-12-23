@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=2.9">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=3.0">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -14,7 +14,7 @@
 </header>
 <main>
 <section class="welcome"><div><div class="overline">داشبورد معاملاتی <span class="live-dot"></span></div><h1>سلام، معامله‌گر</h1><p>تصویر روشن‌تری از بازار، تصمیم‌های دقیق‌تر.</p></div><div class="date-chip" id="today">---</div></section>
-<div class="warning"><span class="warning-icon">!</span><div><b>نسخه نمایشی · اتصال بازار فعال نیست</b><small>قیمت‌ها و سیگنال‌ها تا زمان اتصال منبع معتبر نمایش داده نمی‌شوند. هیچ سفارش واقعی ارسال نمی‌شود.</small></div></div>
+<div class="warning"><span class="warning-icon">!</span><div><b>حساب آزمایشی · بدون اجرای سفارش واقعی</b><small>قیمت‌ها از منابع بازار دریافت می‌شوند؛ زمان به‌روزرسانی و وضعیت هر منبع در بخش بازارها مشخص است.</small></div></div>
 <nav class="nav" aria-label="بخش‌ها">
 <button class="nav-item active" data-tab="home"><span>◫</span>خانه</button>
 <button class="nav-item" data-tab="markets"><span>⌁</span>بازارها</button>
@@ -34,7 +34,7 @@
  <div class="content-grid">
   <div class="surface market-card"><div class="surface-head"><div><span class="eyebrow">WATCHLIST</span><h3>لیست پیگیری</h3></div><button class="text-btn" id="addSymbol">＋ افزودن نماد</button></div><div id="watchlist" class="watchlist"></div><div class="footnote">قیمت‌ها پس از راه‌اندازی اتصال داده بازار نمایش داده می‌شوند.</div></div>
   <div class="surface"><div class="surface-head"><div><span class="eyebrow">SYSTEM STATUS</span><h3>وضعیت سامانه</h3></div><span class="tag amber-tag">آماده‌سازی</span></div>
-   <div class="status-line"><span class="status-led off"></span><span>فید قیمت بازار</span><b>قطع</b></div><div class="status-line"><span class="status-led off"></span><span>MetaTrader 5</span><b>قطع</b></div><div class="status-line"><span class="status-led off"></span><span>سرور ابری</span><b>راه‌اندازی نشده</b></div>
+   <div class="status-line"><span class="status-led off"></span><span>فید قیمت بازار</span><b>قطع</b></div><div class="status-line"><span class="status-led off"></span><span>MetaTrader 5</span><b>قطع</b></div><div class="status-line"><span class="status-led off"></span><span>سرور بازار</span><b>از طریق API بررسی می‌شود</b></div>
    <div class="divider"></div><div class="control-line"><div><b>موتور تحلیل</b><small>فقط تغییر وضعیت نمایشی</small></div><button class="switch" id="engineToggle" aria-pressed="false"><i></i></button></div>
    <button class="stop-button" id="killSwitch">■ توقف اضطراری نمایشی</button>
   </div>
@@ -44,7 +44,7 @@
 <section id="markets" class="page">
  <div class="section-title"><div><span class="eyebrow">MARKET WATCH</span><h2>بازارها</h2><p>قیمت‌ها از سرویس متصل‌شده دریافت می‌شوند.</p></div><button class="primary-btn compact" id="refreshQuotes">↻ به‌روزرسانی</button></div>
  <div class="surface"><div class="surface-head"><h3>واچ‌لیست من</h3><span class="tag muted-tag" id="feedStatus">اتصال بررسی نشده</span></div><div id="marketList" class="market-list"></div></div>
- <div class="info-card"><b>چرا قیمت نمایش داده نمی‌شود؟</b><p>در این نسخه هنوز API قیمت یا اتصال بروکر پیکربندی نشده است. برای جلوگیری از نمایش عدد ساختگی، قیمت‌ها عمداً خالی هستند.</p></div>
+ <div class="info-card"><b>درباره قیمت‌ها</b><p>رمزارزها از بازارهای USDT نوبیتکس و فارکس و طلا از Twelve Data دریافت می‌شوند. به‌دلیل محدودیت سهمیه منبع، قیمت جفت‌ارزها به‌صورت چرخشی تازه می‌شود؛ زمان آخرین دریافت کنار هر نماد نمایش داده می‌شود. قیمت مرجع ممکن است با قیمت بروکر متفاوت باشد.</p></div>
 </section>
 <section id="signals" class="page">
  <div class="section-title"><div><span class="eyebrow">TRADE SETUP</span><h2>تحلیل بازار</h2><p>تحلیل الگوریتمی از داده کندل، فقط برای بررسی و حساب آزمایشی.</p></div></div><div class="surface form-surface"><div class="form-grid"><div><label for="autoSymbol">نماد</label><select id="autoSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option><option>ETHUSD</option></select></div><div><label for="autoInterval">تایم‌فریم</label><select id="autoInterval"><option value="1min">M1</option><option value="5min">M5</option><option value="15min" selected>M15</option><option value="30min">M30</option><option value="1h">H1</option><option value="4h">H4</option></select></div></div><div class="chart-panel"><div class="chart-head"><b>نمودار کندلی</b><small id="chartStatus">برای بارگذاری نمودار، تحلیل را اجرا کن.</small></div><div id="priceChart" class="price-chart"><div class="empty-state">نمودار هنوز بارگذاری نشده است.</div></div></div><button class="primary-btn" id="runAnalysis">اجرای تحلیل الگوریتمی</button><div id="analysisResult" class="info-card">برای تحلیل باید API سرور تنظیم و داده بازار در دسترس باشد.</div></div><div class="section-title slim"><div><span class="eyebrow">MANUAL SETUP</span><h2>ثبت دستی سناریو</h2></div></div>
@@ -75,12 +75,12 @@
 </section>
 <section id="settings" class="page">
  <div class="section-title"><div><span class="eyebrow">PREFERENCES</span><h2>تنظیمات</h2><p>شخصی‌سازی محیط کار</p></div></div>
- <div class="surface form-surface"><div class="form-grid"><div class="full"><label for="apiBase">آدرس API سرور (HTTPS)</label><input id="apiBase" placeholder="https://your-api.example.com"></div><div><label for="authEmail">ایمیل حساب</label><input id="authEmail" type="email" placeholder="name@example.com"></div><div><label for="authPassword">رمز عبور (حداقل ۱۰ کاراکتر)</label><input id="authPassword" type="password" minlength="10" placeholder="رمز عبور قوی"></div></div><div class="form-actions"><button class="primary-btn" id="registerBtn">ساخت حساب</button><button class="primary-btn" id="loginBtn">ورود</button><button class="text-btn" id="apiCheck">بررسی اتصال</button></div><p id="accountStatus" class="footnote">برای همگام‌سازی بین دستگاه‌ها، ابتدا سرور را راه‌اندازی و سپس وارد حساب شو.</p></div><div class="surface form-surface"><div class="form-grid"><div><label for="displayName">نام نمایشی</label><input id="displayName" value="Trader"></div><div><label for="defaultSymbol">نماد پیش‌فرض</label><select id="defaultSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>BTCUSD</option></select></div></div><button class="primary-btn full-btn" id="saveSettings">ذخیره تنظیمات</button></div>
- <div class="surface"><div class="surface-head"><h3>اتصال سرویس‌ها</h3><span class="tag amber-tag">در انتظار راه‌اندازی</span></div><div class="status-line"><span>منبع قیمت زنده</span><b>متصل نیست</b></div><div class="status-line"><span>MetaTrader 5 / VPS</span><b>متصل نیست</b></div><div class="status-line"><span>حساب کاربری و همگام‌سازی</span><b>فعال نیست</b></div><div class="status-line"><span>اعلان تلگرام</span><b>فعال نیست</b></div></div>
+ <div class="surface form-surface"><div class="form-grid"><div class="full"><label for="apiBase">آدرس API سرور (HTTPS)</label><input id="apiBase" placeholder="https://reza-trader-api.onrender.com"></div></div><div class="form-actions"><button class="primary-btn" id="apiCheck">بررسی اتصال</button></div><p id="accountStatus" class="footnote">اتصال قیمت‌ها با سرور فعال است. ورود کاربری و همگام‌سازی ابری ژورنال هنوز راه‌اندازی نشده؛ سوابق فعلاً روی همین دستگاه ذخیره می‌شوند.</p></div><div class="surface form-surface"><div class="form-grid"><div><label for="displayName">نام نمایشی</label><input id="displayName" value="Trader"></div><div><label for="defaultSymbol">نماد پیش‌فرض</label><select id="defaultSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>BTCUSD</option></select></div></div><button class="primary-btn full-btn" id="saveSettings">ذخیره تنظیمات</button></div>
+ <div class="surface"><div class="surface-head"><h3>اتصال سرویس‌ها</h3><span class="tag amber-tag">در انتظار راه‌اندازی</span></div><div class="status-line"><span>منبع قیمت زنده</span><b>متصل نیست</b></div><div class="status-line"><span>MetaTrader 5 / VPS</span><b>متصل نیست</b></div><div class="status-line"><span>حساب کاربری و همگام‌سازی ژورنال</span><b>در نسخه بعدی</b></div><div class="status-line"><span>اعلان تلگرام</span><b>فعال نیست</b></div></div>
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 2.9 · حساب آزمایشی، بدون اجرای زنده</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 3.0 · حساب آزمایشی، بدون اجرای زنده</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -105,5 +105,5 @@
   });
 })();
 </script>
-<script src="app.js?v=2.9"></script>
+<script src="app.js?v=3.0"></script>
 </body></html>
