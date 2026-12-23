@@ -268,12 +268,6 @@ renderWatch();
 renderJournal();
 calc();
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
-  });
-}
-
 // اتصال امن به سرور
 const DEFAULT_API_BASE = 'https://reza-trader-api.onrender.com';
 const apiRead = () => {
