@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=3.0">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=3.1">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -24,10 +24,10 @@
 <button class="nav-item" data-tab="settings"><span>⚙</span>تنظیمات</button>
 </nav>
 <section id="home" class="page active">
- <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی حساب</h2></div><span class="tag muted-tag">اطلاعات نمونه</span></div>
+ <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی حساب</h2></div><span class="tag muted-tag">مقادیر نمایشی، غیرمتصل به بروکر</span></div>
  <div class="metric-grid">
-  <article class="metric featured"><div class="metric-top"><span>موجودی نمایشی</span><span class="metric-icon">＄</span></div><strong>$1,000.00</strong><small>حساب دمو · قابل ویرایش در نسخه بعدی</small></article>
-  <article class="metric"><div class="metric-top"><span>سود / زیان امروز</span><span class="metric-icon">↗</span></div><strong class="neutral">$0.00</strong><small>داده معاملاتی ثبت نشده</small></article>
+  <article class="metric featured"><div class="metric-top"><span>موجودی نمونه دمو</span><span class="metric-icon">＄</span></div><strong>$1,000.00</strong><small>عدد نمونه است؛ از حساب بروکر دریافت نمی‌شود.</small></article>
+  <article class="metric"><div class="metric-top"><span>سود / زیان امروز</span><span class="metric-icon">↗</span></div><strong class="neutral">--</strong><small>سود و زیان واقعی هنوز به حساب بروکر متصل نیست.</small></article>
   <article class="metric"><div class="metric-top"><span>تحلیل‌های ثبت‌شده</span><span class="metric-icon">⌖</span></div><strong id="signalCount">۰</strong><small>در این دستگاه</small></article>
   <article class="metric"><div class="metric-top"><span>وضعیت اجرا</span><span class="metric-icon">◉</span></div><strong class="status-text">متوقف</strong><small>معامله خودکار غیرفعال</small></article>
  </div>
@@ -35,7 +35,7 @@
   <div class="surface market-card"><div class="surface-head"><div><span class="eyebrow">WATCHLIST</span><h3>لیست پیگیری</h3></div><button class="text-btn" id="addSymbol">＋ افزودن نماد</button></div><div id="watchlist" class="watchlist"></div><div class="footnote">قیمت‌ها پس از راه‌اندازی اتصال داده بازار نمایش داده می‌شوند.</div></div>
   <div class="surface"><div class="surface-head"><div><span class="eyebrow">SYSTEM STATUS</span><h3>وضعیت سامانه</h3></div><span class="tag amber-tag">آماده‌سازی</span></div>
    <div class="status-line"><span class="status-led off" id="marketFeedLed"></span><span>فید قیمت بازار</span><b id="marketFeedStatus">در انتظار بررسی</b></div><div class="status-line"><span class="status-led off"></span><span>MetaTrader 5</span><b>قطع</b></div><div class="status-line"><span class="status-led off" id="apiServerLed"></span><span>سرور بازار</span><b id="apiServerStatus">در انتظار بررسی</b></div>
-   <div class="divider"></div><div class="control-line"><div><b>موتور تحلیل</b><small>فقط تغییر وضعیت نمایشی</small></div><button class="switch" id="engineToggle" aria-pressed="false"><i></i></button></div>
+   <div class="divider"></div><div class="control-line"><div><b>حالت نمایشی</b><small>این کلید سفارش یا تحلیل خودکار اجرا نمی‌کند.</small></div><button class="switch" id="engineToggle" aria-pressed="false"><i></i></button></div>
    <button class="stop-button" id="killSwitch">■ توقف اضطراری نمایشی</button>
   </div>
  </div>
@@ -80,7 +80,7 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 3.0 · حساب آزمایشی، بدون اجرای زنده</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 3.1 · حساب آزمایشی، بدون اجرای زنده</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -101,5 +101,5 @@
   });
 })();
 </script>
-<script src="app.js?v=3.0"></script>
+<script src="app.js?v=3.1"></script>
 </body></html>
