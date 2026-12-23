@@ -1,4 +1,4 @@
-name: Backend syntax check
+name: Project validation
 
 on:
   push:
@@ -6,12 +6,18 @@ on:
     paths:
       - "backend/**"
       - "requirements.txt"
+      - "app.js"
+      - "index.html"
+      - "sw.js"
       - ".github/workflows/backend-check.yml"
   pull_request:
     branches: [main]
     paths:
       - "backend/**"
       - "requirements.txt"
+      - "app.js"
+      - "index.html"
+      - "sw.js"
       - ".github/workflows/backend-check.yml"
 
 jobs:
@@ -24,9 +30,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install backend dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile backend
         run: python -m compileall -q backend
       - name: Import FastAPI app
         run: python -c "from backend.main import app; print(app.title)"
+      - name: Check frontend JavaScript
+        run: |
+          node --check app.js
+          node --check sw.js
