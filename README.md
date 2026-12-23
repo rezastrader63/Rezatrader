@@ -35,7 +35,8 @@ Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`
 
 - Forex/gold quotes are rotated in batches to respect the configured Twelve Data request budget. Gold is prioritized in the first batch. A quote may therefore be marked queued or stale until its next refresh.
 - Crypto prices are quoted against USDT, not a guaranteed USD conversion. The displayed value can differ from a broker's USD quote.
-- Provider delays, outages, rate limits and regional network restrictions can make prices or candles unavailable. The UI must show unavailable data rather than invent a price.
+- Provider delays, outages, rate limits and regional network restrictions can make prices or candles unavailable. The API isolates a Nobitex catalog failure so forex/gold data can still be returned, and the UI must show unavailable data rather than invent a price.
+- The technical signal score is a rule-based indicator score, not a statistically validated probability of profit. Backtesting and forward testing are required before relying on it.
 - The journal is local to the current browser/device. Cross-device accounts and cloud journal synchronization are not enabled because a persistent database and authentication service have not yet been provisioned.
 - Render free instances may sleep and their local filesystem is not a durable database. Do not store user credentials or promise persistent cloud records on the free ephemeral filesystem.
 - No broker connection, automated trading, live order placement or financial execution is present.
@@ -46,6 +47,7 @@ Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`
 python -m pip install -r requirements.txt
 python -m compileall -q backend
 python -c "from backend.main import app; print(app.title)"
+python -m unittest discover -s tests -v
 node --check app.js
 node --check sw.js
 ```
