@@ -280,7 +280,6 @@ const apiRead = () => {
   const saved = String(read('apiBase', '') ?? '').trim().replace(/\/+$/, '');
   return saved || DEFAULT_API_BASE;
 };
-const authToken = () => read('authToken', '');
 
 async function api(path, opts = {}) {
   const base = apiRead();
@@ -293,10 +292,6 @@ async function api(path, opts = {}) {
     'Content-Type': 'application/json',
     ...(opts.headers || {})
   };
-
-  if (authToken()) {
-    headers.Authorization = 'Bearer ' + authToken();
-  }
 
   const res = await fetch(base + path, { ...opts, headers, cache: 'no-store', credentials: 'omit' });
   const data = await res.json().catch(() => ({
@@ -344,81 +339,6 @@ $('#apiCheck')?.addEventListener('click', async () => {
     toast(e.message);
   }
 });
-
-async function syncJournal() {
-  for (const x of journal.filter(v => !v.cloudId)) {
-    const saved = await api('/api/journal', {
-      method: 'POST',
-      body: JSON.stringify({
-        symbol: x.symbol,
-        timeframe: x.timeframe || 'M15',
-        direction: x.direction,
-        entry: x.entry ? Number(x.entry) : null,
-        stop: x.stop ? Number(x.stop) : null,
-        target: x.target ? Number(x.target) : null,
-        note: x.reason || ''
-      })
-    });
-
-    x.cloudId = saved.id;
-  }
-
-  write('journal', journal);
-
-  const remote = await api('/api/journal');
-  const known = new Set(
-    journal.map(x => x.cloudId).filter(Boolean)
-  );
-
-  for (const x of remote) {
-    if (!known.has(x.id)) {
-      journal.push({
-        cloudId: x.id,
-        symbol: x.symbol,
-        timeframe: x.timeframe,
-        direction: x.direction,
-        entry: x.entry ?? '',
-        stop: x.stop ?? '',
-        target: x.target ?? '',
-        reason: x.note || '',
-        time: new Date(x.created_at).toLocaleString('fa-IR')
-      });
-    }
-  }
-
-  journal.sort((a, b) => String(b.time).localeCompare(String(a.time)));
-  write('journal', journal);
-  renderJournal();
-}
-
-async function authAction(path) {
-  try {
-    const d = await api(path, {
-      method: 'POST',
-      body: JSON.stringify({
-        email: $('#authEmail').value.trim(),
-        password: $('#authPassword').value
-      })
-    });
-
-    write('authToken', d.access_token);
-    await syncJournal();
-
-    showAccount('ورود موفق: ' + d.user.email + ' · ژورنال همگام شد');
-    toast('حساب متصل شد');
-  } catch (e) {
-    showAccount(e.message);
-    toast(e.message);
-  }
-}
-
-$('#registerBtn')?.addEventListener('click', () =>
-  authAction('/api/auth/register')
-);
-
-$('#loginBtn')?.addEventListener('click', () =>
-  authAction('/api/auth/login')
-);
 
 // دریافت قیمت‌ها و فهرست پویای بازار
 async function refreshQuotes() {
@@ -476,7 +396,6 @@ async function refreshQuotes() {
       })
     );
 
-    const quoteMap = new Map(watchResults.map(x => [x.symbol, x]));
 
     // نمایش واچ‌لیست
     if ($('#watchlist')) {
@@ -694,16 +613,4 @@ $('#runAnalysis')?.addEventListener('click', async () => {
       '<small>' + escapeHtml(d.reason) + '<br>' + escapeHtml(d.warning) + '</small>';
   } catch(e) { box.textContent = e.message; if ($('#chartStatus')) $('#chartStatus').textContent = 'دریافت نمودار/تحلیل ناموفق بود.'; }
 });
-// همگام‌سازی ژورنال بعد از ثبت تحلیل
-$('#saveSignal')?.addEventListener('click', async () => {
-  if (!authToken() || !journal.length) return;
-
-  try {
-    await syncJournal();
-    toast('ژورنال با حساب ابری همگام شد');
-  } catch (e) {
-    toast('ذخیره محلی انجام شد؛ همگام‌سازی ابری ناموفق بود');
-  }
-});
-
-// زمان‌بند خودکار واحد در بخش بالاتر مدیریت می‌شود.\n
+// ژورنال در این نسخه به‌صورت محلی روی دستگاه نگهداری می‌شود.
