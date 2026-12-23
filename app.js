@@ -304,6 +304,22 @@ function showAccount(t) {
   if (e) e.textContent = t;
 }
 
+function setApiStatus(connected, message) {
+  const led = $('#apiServerLed');
+  const label = $('#apiServerStatus');
+  const settingsLabel = $('#settingsMarketStatus');
+  if (led) led.classList.toggle('off', !connected);
+  if (label) label.textContent = message;
+  if (settingsLabel) settingsLabel.textContent = connected ? 'سرور متصل' : 'قطع';
+}
+
+function setFeedStatus(available, message) {
+  const led = $('#marketFeedLed');
+  const label = $('#marketFeedStatus');
+  if (led) led.classList.toggle('off', !available);
+  if (label) label.textContent = message;
+}
+
 const apiBaseInput = $('#apiBase');
 
 if (apiBaseInput) {
@@ -327,9 +343,12 @@ $('#apiCheck')?.addEventListener('click', async () => {
       'سرور متصل است · نسخه ' + d.version +
       ' · سفارش واقعی: غیرفعال'
     );
+    setApiStatus(true, 'متصل · نسخه ' + d.version);
     toast('اتصال سرور برقرار است');
   } catch (e) {
     showAccount(e.message);
+    setApiStatus(false, 'قطع');
+    setFeedStatus(false, 'داده در دسترس نیست');
     toast(e.message);
   }
 });
@@ -494,6 +513,11 @@ async function refreshQuotes() {
       `;
     }
 
+    setApiStatus(true, 'متصل');
+    const hasLiveQuotes = [...crypto, ...forex].some(
+      item => item.price != null && Number(item.price) > 0
+    );
+    setFeedStatus(hasLiveQuotes, hasLiveQuotes ? 'داده دریافت شد' : 'اتصال برقرار · منتظر قیمت');
     if (status) {
       status.textContent =
         'آخرین به‌روزرسانی: ' +
@@ -503,6 +527,8 @@ async function refreshQuotes() {
     }
 
   } catch (e) {
+    setApiStatus(false, 'قطع');
+    setFeedStatus(false, 'قطع');
     if (status) status.textContent = 'خطا: ' + e.message;
 
     if (list) {
