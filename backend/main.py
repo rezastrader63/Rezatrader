@@ -32,7 +32,9 @@ CRYPTO_ALIASES = {
     "TONUSD": "TONUSDT",
 }
 
+# Prioritize gold and the most-used major pairs so the first refresh is useful.
 FOREX_SYMBOLS = {
+    "XAUUSD": "XAU/USD",
     "EURUSD": "EUR/USD",
     "GBPUSD": "GBP/USD",
     "USDJPY": "USD/JPY",
@@ -60,7 +62,6 @@ FOREX_SYMBOLS = {
     "NZDJPY": "NZD/JPY",
     "NZDCAD": "NZD/CAD",
     "NZDCHF": "NZD/CHF",
-    "XAUUSD": "XAU/USD",
 }
 
 CACHE = {}
@@ -79,8 +80,8 @@ def get_json(url, params=None):
         response = requests.get(
             url,
             params=params,
-            timeout=20,
-            headers={"User-Agent": "RezaTrader/1.3"}
+            timeout=12,
+            headers={"User-Agent": "RezaTrader/3.0"}
         )
         response.raise_for_status()
         return response.json()
@@ -258,6 +259,14 @@ def quote(symbol):
 
 def get_candles(symbol, interval="15min", outputsize=100):
     symbol = symbol.upper().replace("/", "")
+    allowed_intervals = {"1min", "5min", "15min", "30min", "1h", "4h", "1day"}
+    if interval not in allowed_intervals:
+        raise HTTPException(status_code=400, detail="Unsupported candle interval.")
+    try:
+        outputsize = int(outputsize)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Invalid candle count.")
+    outputsize = max(55, min(outputsize, 150))
 
     if symbol in FOREX_SYMBOLS:
         provider_symbol = FOREX_SYMBOLS[symbol]
@@ -342,6 +351,8 @@ def rsi(values, period=14):
     avg_gain = sum(gains) / period
     avg_loss = sum(losses) / period
 
+    if avg_loss == 0 and avg_gain == 0:
+        return 50.0
     if avg_loss == 0:
         return 100.0
 
