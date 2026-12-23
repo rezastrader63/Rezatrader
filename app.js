@@ -311,8 +311,8 @@ if (apiBaseInput) {
 
   apiBaseInput.addEventListener('change', () => {
     write('apiBase', apiBaseInput.value.trim().replace(/\/$/, ''));
-    write('authToken', '');
-    showAccount('آدرس ذخیره شد؛ برای استفاده از حساب دوباره وارد شو.');
+    localStorage.removeItem('rtpro_authToken');
+    showAccount('آدرس API ذخیره شد. اتصال بازار را بررسی کن.');
   });
 }
 
