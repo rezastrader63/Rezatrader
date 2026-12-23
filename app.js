@@ -334,10 +334,14 @@ function showAccount(t) {
 function setApiStatus(connected, message) {
   const led = $('#apiServerLed');
   const label = $('#apiServerStatus');
-  const settingsLabel = $('#settingsMarketStatus');
   if (led) led.classList.toggle('off', !connected);
   if (label) label.textContent = message;
-  if (settingsLabel) settingsLabel.textContent = connected ? 'سرور متصل' : 'قطع';
+}
+
+function setProviderStatus(available, message) {
+  const label = $('#settingsMarketStatus');
+  if (label) label.textContent = message;
+  if (label) label.classList.toggle('status-unavailable', !available);
 }
 
 function setFeedStatus(available, message) {
@@ -371,6 +375,7 @@ $('#apiCheck')?.addEventListener('click', async () => {
       ' · سفارش واقعی: غیرفعال'
     );
     setApiStatus(true, 'متصل · نسخه ' + d.version);
+    setProviderStatus(d.forex === 'enabled', d.forex === 'enabled' ? 'کلید قیمت فارکس فعال' : 'کلید Twelve Data لازم است');
     toast('اتصال سرور برقرار است');
   } catch (e) {
     showAccount(e.message);
@@ -490,6 +495,7 @@ async function refreshQuotes() {
 
     // فارکس و طلا
     const forex = markets.filter(x => x.source === 'Twelve Data');
+    const providerErrors = data.provider_errors || {};
 
     const forexRows = forex.map(x => {
       const price = x.price != null && Number(x.price) > 0
@@ -521,7 +527,11 @@ async function refreshQuotes() {
     }).join('');
 
     if (list) {
-      list.innerHTML = `
+      const providerNotice = Object.entries(providerErrors).map(([provider, message]) =>
+        '<div class="info-card"><b>اختلال منبع ' + escapeHtml(provider) + '</b><p>' + escapeHtml(message) + '</p></div>'
+      ).join('');
+
+      list.innerHTML = providerNotice + `
         <div class="section-label">
           رمزارزها · قیمت مرجع USDT · ${fa(crypto.length)} بازار
         </div>
@@ -541,10 +551,14 @@ async function refreshQuotes() {
     }
 
     setApiStatus(true, 'متصل');
-    const hasLiveQuotes = [...crypto, ...forex].some(
-      item => item.price != null && Number(item.price) > 0
+    const hasFreshForex = forex.some(item =>
+      item.price != null && Number(item.price) > 0 &&
+      item.status === 'available' &&
+      (item.age_seconds == null || item.age_seconds <= 900)
     );
-    setFeedStatus(hasLiveQuotes, hasLiveQuotes ? 'داده دریافت شد' : 'اتصال برقرار · منتظر قیمت');
+    const hasLiveQuotes = crypto.some(item => item.price != null && Number(item.price) > 0) || hasFreshForex;
+    setProviderStatus(hasFreshForex, hasFreshForex ? 'قیمت فارکس دریافت شد' : 'قیمت تازه فارکس در دسترس نیست');
+    setFeedStatus(hasLiveQuotes, hasLiveQuotes ? 'داده معتبر دریافت شد' : 'قیمت تازه در دسترس نیست');
     if (status) {
       status.textContent =
         'آخرین به‌روزرسانی: ' +
