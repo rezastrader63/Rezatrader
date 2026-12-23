@@ -90,10 +90,6 @@
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (reloaded) return;
     reloaded = true;
-    try {
-      if (sessionStorage.getItem('rtpro_sw_reload') === '1') return;
-      sessionStorage.setItem('rtpro_sw_reload', '1');
-    } catch (_) {}
     location.reload();
   });
   window.addEventListener('load', async function () {
