@@ -164,14 +164,41 @@ $('#killSwitch')?.addEventListener('click', () => {
 });
 
 $('#saveSignal')?.addEventListener('click', () => {
+  const entry = $('#sigEntry').value.trim();
+  const stop = $('#sigStop').value.trim();
+  const target = $('#sigTarget').value.trim();
+  const direction = $('#sigDirection').value;
+  const numericValues = [entry, stop, target].filter(Boolean).map(Number);
+
+  if (numericValues.some(v => !Number.isFinite(v) || v <= 0)) {
+    toast('قیمت‌های ورود، حد ضرر و حد سود باید عدد مثبت باشند');
+    return;
+  }
+  if (entry && stop && direction === 'BUY' && Number(stop) >= Number(entry)) {
+    toast('در سناریوی خرید، حد ضرر باید پایین‌تر از ورود باشد');
+    return;
+  }
+  if (entry && stop && direction === 'SELL' && Number(stop) <= Number(entry)) {
+    toast('در سناریوی فروش، حد ضرر باید بالاتر از ورود باشد');
+    return;
+  }
+  if (entry && target && direction === 'BUY' && Number(target) <= Number(entry)) {
+    toast('در سناریوی خرید، حد سود باید بالاتر از ورود باشد');
+    return;
+  }
+  if (entry && target && direction === 'SELL' && Number(target) >= Number(entry)) {
+    toast('در سناریوی فروش، حد سود باید پایین‌تر از ورود باشد');
+    return;
+  }
+
   const item = {
     localId: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8),
     symbol: $('#sigSymbol').value,
     timeframe: $('#sigTimeframe').value,
-    direction: $('#sigDirection').value,
-    entry: $('#sigEntry').value.trim(),
-    stop: $('#sigStop').value.trim(),
-    target: $('#sigTarget').value.trim(),
+    direction,
+    entry,
+    stop,
+    target,
     reason: $('#sigReason').value.trim(),
     time: new Date().toLocaleString('fa-IR')
   };
@@ -630,7 +657,26 @@ $('#runAnalysis')?.addEventListener('click', async () => {
       '<p>قیمت: ' + price(d.last_price) + ' · RSI: ' + price(d.rsi14) + '</p>' +
       '<p>EMA20: ' + price(d.ema20) + ' · EMA50: ' + price(d.ema50) + ' · ATR: ' + price(d.atr14) + '</p>' +
       (d.direction === 'WAIT' ? '<p>شرایط ورود کامل نیست؛ فعلاً معامله‌ای پیشنهاد نمی‌شود.</p>' : '<p>ورود: ' + price(d.entry) + ' · حد ضرر: ' + price(d.stop_loss) + ' · حد سود: ' + price(d.take_profit) + ' · نسبت سود به زیان: 1:' + price(d.risk_reward) + '</p>') +
-      '<small>' + escapeHtml(d.reason) + '<br>' + escapeHtml(d.warning) + '</small>';
+      '<small>' + escapeHtml(d.reason) + '<br>' + escapeHtml(d.warning) + '</small>' +
+      '<div class="form-actions"><button type="button" class="primary-btn compact" id="saveAutoAnalysis">ذخیره این تحلیل در ژورنال</button></div>';
+
+    $('#saveAutoAnalysis')?.addEventListener('click', () => {
+      const item = {
+        localId: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 8),
+        symbol: s,
+        timeframe: iv,
+        direction: d.direction,
+        entry: d.entry == null ? '' : String(d.entry),
+        stop: d.stop_loss == null ? '' : String(d.stop_loss),
+        target: d.take_profit == null ? '' : String(d.take_profit),
+        reason: 'تحلیل خودکار: ' + d.reason + ' | امتیاز: ' + d.score + '/100',
+        time: new Date().toLocaleString('fa-IR')
+      };
+      journal.unshift(item);
+      write('journal', journal);
+      renderJournal();
+      toast('تحلیل خودکار در ژورنال همین دستگاه ذخیره شد');
+    });
   } catch(e) { box.textContent = e.message; if ($('#chartStatus')) $('#chartStatus').textContent = 'دریافت نمودار/تحلیل ناموفق بود.'; }
 });
 // ژورنال در این نسخه به‌صورت محلی روی دستگاه نگهداری می‌شود.
