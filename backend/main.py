@@ -458,7 +458,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "1.4.0",
+        "version": "1.5.0",
         "live_orders": False
     }
 
