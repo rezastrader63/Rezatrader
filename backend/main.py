@@ -1,4 +1,5 @@
-# Reza Trader API backend; deployment syntax checked by CI.\n
+# Reza Trader API backend; deployment syntax checked by CI.
+
 import os
 import time
 import requests
