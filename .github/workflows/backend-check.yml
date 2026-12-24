@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "backend/**"
+      - "backend/strategy_engine.py"
+      - "style.css"
+      - "README.md"
       - "tests/**"
       - "requirements.txt"
       - "app.js"
