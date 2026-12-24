@@ -245,7 +245,8 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
             "trades": 0, "win_rate": 0.0, "net_r": 0.0,
             "profit_factor": 0.0, "expectancy_r": 0.0,
             "max_drawdown_r": 0.0, "sharpe_per_trade": 0.0,
-            "average_bars_held": 0.0, "gross_profit_r": 0.0, "gross_loss_r": 0.0
+            "average_bars_held": 0.0, "gross_profit_r": 0.0, "gross_loss_r": 0.0,
+            "win_count": 0, "loss_count": 0, "trade_r_values": []
         }
     wins = [value for value in values if value > 0]
     losses = [abs(value) for value in values if value < 0]
@@ -267,7 +268,9 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
         "sharpe_per_trade": round(mean/deviation, 3) if deviation else 0.0,
         "average_bars_held": round(sum(t["bars_held"] for t in trades)/len(trades), 1),
         "gross_profit_r": round(sum(wins), 2),
-        "gross_loss_r": round(sum(losses), 2)
+        "gross_loss_r": round(sum(losses), 2),
+        "win_count": len(wins), "loss_count": len(losses),
+        "trade_r_values": values
     }
 
 
