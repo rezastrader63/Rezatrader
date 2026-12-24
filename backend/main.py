@@ -6,7 +6,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Reza Trader API", version="1.5.0")
+app = FastAPI(title="Reza Trader API", version="1.6.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -92,10 +92,11 @@ def get_json(url, params=None):
                 detail="Market provider returned invalid JSON."
             ) from exc
     except requests.RequestException as exc:
+        # Never echo provider request URLs: they may contain API credentials.
         raise HTTPException(
             status_code=503,
-            detail="Market provider unavailable: " + str(exc)
-        )
+            detail="Market provider temporarily unavailable."
+        ) from exc
 
 
 def cached(key, loader, seconds=CACHE_SECONDS):
@@ -294,15 +295,20 @@ def get_candles(symbol, interval="15min", outputsize=100):
             detail="Candle feed needs a Twelve Data API key."
         )
 
-    data = get_json(
-        TWELVE + "/time_series",
-        {
-            "symbol": provider_symbol,
-            "interval": interval,
-            "outputsize": outputsize,
-            "apikey": TWELVEDATA_API_KEY,
-            "format": "JSON"
-        }
+    cache_key = f"candles:{provider_symbol}:{interval}:{outputsize}"
+    data = cached(
+        cache_key,
+        lambda: get_json(
+            TWELVE + "/time_series",
+            {
+                "symbol": provider_symbol,
+                "interval": interval,
+                "outputsize": outputsize,
+                "apikey": TWELVEDATA_API_KEY,
+                "format": "JSON"
+            }
+        ),
+        60
     )
 
     if "values" not in data:
@@ -458,7 +464,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "1.5.0",
+        "version": "1.6.0",
         "live_orders": False
     }
 
@@ -468,7 +474,7 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "1.5.0",
+        "version": "1.6.0",
         "live_orders": False,
         "providers": {
             "crypto": "nobitex",
