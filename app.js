@@ -66,9 +66,11 @@ function renderJournal() {
           <b>${escapeHtml(x.symbol)} · ${escapeHtml(x.timeframe || '')}</b>
           <small>
             ${escapeHtml(x.time)}
-            ${x.entry ? ' · ورود: ' + escapeHtml(x.entry) : ''}
+            ${x.entry ? ' · ورود مرجع: ' + escapeHtml(x.entry) : ''}
+            ${x.paperEntry ? ' · ورود آزمایشی: ' + escapeHtml(x.paperEntry) : ''}
             ${x.stop ? ' · SL: ' + escapeHtml(x.stop) : ''}
             ${x.target ? ' · TP: ' + escapeHtml(x.target) : ''}
+            ${x.paperExit != null ? ' · خروج آزمایشی: ' + escapeHtml(x.paperExit) : ''}
             <br>${escapeHtml(x.reason || 'بدون توضیح')}
             ${x.paperStatus ? '<br>آزمون کاغذی: ' + escapeHtml(({OPEN:'باز',WIN:'سود',LOSS:'ضرر',HISTORY_GAP:'فاصله داده',SKIPPED_GAP:'ورود لغو شد: گپ قیمت'})[x.paperStatus] || x.paperStatus) + (x.paperResultR != null ? ' · نتیجه: ' + escapeHtml(x.paperResultR) + 'R' : '') + (x.paperStatus==='OPEN' && x.paperUnrealizedR!=null ? ' · شناور: ' + escapeHtml(x.paperUnrealizedR) + 'R' : '') : ''}
           </small>
