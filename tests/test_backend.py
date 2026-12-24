@@ -130,6 +130,12 @@ class WalkForwardStrategyTests(unittest.TestCase):
         self.assertLessEqual(high_cost["net_r"], low_cost["net_r"])
 
 
+    def test_stop_gap_uses_worse_open_fill(self):
+        from backend.strategy_engine import _resolve_exit
+        fill, reason = _resolve_exit("BUY", {"open": 98.0, "high": 101.0, "low": 97.0}, 99.0, 104.0)
+        self.assertEqual(fill, 98.0)
+        self.assertEqual(reason, "stop_gap")
+
     def test_precomputed_indicators_match_reference_calculations(self):
         from backend.strategy_engine import _candidates, _prepare
         candles = self.sample_candles()
