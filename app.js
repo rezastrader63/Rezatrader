@@ -155,6 +155,7 @@ function addSymbol() {
   toast('نماد به واچ‌لیست اضافه شد');
 }
 
+$('#profileBtn')?.addEventListener('click',()=>toast('ورود کاربری و همگام‌سازی ابری هنوز راه‌اندازی نشده است.'));
 $('#addSymbol')?.addEventListener('click', addSymbol);
 $('#addSymbol2')?.addEventListener('click', addSymbol);
 
