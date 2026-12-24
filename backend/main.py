@@ -69,12 +69,16 @@ FOREX_SYMBOLS = {
 CACHE = {}
 CACHE_SECONDS = 15
 
-# Basic-plan quota protection: 4 symbols every 8 minutes (~720 credits/day).
-FOREX_BATCH_SIZE = 4
-FOREX_REFRESH_SECONDS = 480
+# Keep core trading pairs fresh while reserving API credits for candle research.
+# Approximate Basic-plan budget: 4 core pairs/15m + 4 secondary pairs/hour = 480 credits/day.
+FOREX_CORE_SYMBOLS = ("XAUUSD", "EURUSD", "GBPUSD", "USDJPY")
+FOREX_CORE_REFRESH_SECONDS = 900
+FOREX_ROTATION_BATCH_SIZE = 4
+FOREX_ROTATION_REFRESH_SECONDS = 3600
 FOREX_PRICE_CACHE = {}
 FOREX_ROTATION_INDEX = 0
-FOREX_NEXT_REFRESH = 0
+FOREX_CORE_NEXT_REFRESH = 0
+FOREX_ROTATION_NEXT_REFRESH = 0
 
 
 def get_json(url, params=None):
@@ -518,29 +522,7 @@ def market_quote(symbol: str):
     return quote(symbol)
 
 
-def refresh_forex_prices():
-    global FOREX_ROTATION_INDEX, FOREX_NEXT_REFRESH
-
-    if not TWELVEDATA_API_KEY:
-        return
-
-    now = time.time()
-    if now < FOREX_NEXT_REFRESH:
-        return
-
-    symbols = list(FOREX_SYMBOLS.items())
-    if not symbols:
-        return
-
-    batch = []
-    for offset in range(min(FOREX_BATCH_SIZE, len(symbols))):
-        index = (FOREX_ROTATION_INDEX + offset) % len(symbols)
-        batch.append(symbols[index])
-
-    # Schedule first to prevent simultaneous visitors causing duplicate calls.
-    FOREX_ROTATION_INDEX = (FOREX_ROTATION_INDEX + len(batch)) % len(symbols)
-    FOREX_NEXT_REFRESH = now + FOREX_REFRESH_SECONDS
-
+def _refresh_forex_batch(batch):
     for symbol, provider_symbol in batch:
         try:
             data = get_json(
@@ -549,11 +531,9 @@ def refresh_forex_prices():
             )
             if "price" not in data:
                 raise ValueError(data.get("message", "Price unavailable"))
-
             price = float(data["price"])
             if price <= 0:
                 raise ValueError("Invalid price")
-
             FOREX_PRICE_CACHE[symbol] = {
                 "price": price,
                 "updated_at": int(time.time()),
@@ -570,6 +550,32 @@ def refresh_forex_prices():
                 "stale" if previous.get("price") is not None else "unavailable"
             )
             FOREX_PRICE_CACHE[symbol] = previous
+
+
+def refresh_forex_prices():
+    global FOREX_ROTATION_INDEX, FOREX_CORE_NEXT_REFRESH, FOREX_ROTATION_NEXT_REFRESH
+    if not TWELVEDATA_API_KEY:
+        return
+
+    now = time.time()
+    if now >= FOREX_CORE_NEXT_REFRESH:
+        core = [(symbol, FOREX_SYMBOLS[symbol]) for symbol in FOREX_CORE_SYMBOLS if symbol in FOREX_SYMBOLS]
+        FOREX_CORE_NEXT_REFRESH = now + FOREX_CORE_REFRESH_SECONDS
+        _refresh_forex_batch(core)
+
+    if now >= FOREX_ROTATION_NEXT_REFRESH:
+        secondary = [
+            item for item in FOREX_SYMBOLS.items()
+            if item[0] not in FOREX_CORE_SYMBOLS
+        ]
+        if secondary:
+            batch = []
+            for offset in range(min(FOREX_ROTATION_BATCH_SIZE, len(secondary))):
+                index = (FOREX_ROTATION_INDEX + offset) % len(secondary)
+                batch.append(secondary[index])
+            FOREX_ROTATION_INDEX = (FOREX_ROTATION_INDEX + len(batch)) % len(secondary)
+            FOREX_ROTATION_NEXT_REFRESH = now + FOREX_ROTATION_REFRESH_SECONDS
+            _refresh_forex_batch(batch)
 
 
 @app.get("/api/markets")
