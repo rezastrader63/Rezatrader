@@ -70,7 +70,7 @@ function renderJournal() {
             ${x.stop ? ' · SL: ' + escapeHtml(x.stop) : ''}
             ${x.target ? ' · TP: ' + escapeHtml(x.target) : ''}
             <br>${escapeHtml(x.reason || 'بدون توضیح')}
-            ${x.paperStatus ? '<br>آزمون کاغذی: ' + escapeHtml(({OPEN:'باز',WIN:'سود',LOSS:'ضرر',HISTORY_GAP:'فاصله داده',SKIPPED_GAP:'ورود لغو شد: گپ قیمت'})[x.paperStatus] || x.paperStatus) + (x.paperResultR != null ? ' · نتیجه: ' + escapeHtml(x.paperResultR) + 'R' : '') : ''}
+            ${x.paperStatus ? '<br>آزمون کاغذی: ' + escapeHtml(({OPEN:'باز',WIN:'سود',LOSS:'ضرر',HISTORY_GAP:'فاصله داده',SKIPPED_GAP:'ورود لغو شد: گپ قیمت'})[x.paperStatus] || x.paperStatus) + (x.paperResultR != null ? ' · نتیجه: ' + escapeHtml(x.paperResultR) + 'R' : '') + (x.paperStatus==='OPEN' && x.paperUnrealizedR!=null ? ' · شناور: ' + escapeHtml(x.paperUnrealizedR) + 'R' : '') : ''}
           </small>
         </div>
         <span class="direction ${
