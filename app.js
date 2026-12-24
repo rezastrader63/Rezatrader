@@ -710,23 +710,29 @@ const scannerDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
 const priceText = value => value == null ? '—' : Number(value).toLocaleString('en-US',{maximumFractionDigits:8});
 function renderScannerResults(){
   const target=$('#scannerResults');
-  if(!target) return;
+  if(!target)return;
   if(!scannerResults.length){
     target.innerHTML='<div class="empty-state">نتیجه‌ای برای نمایش وجود ندارد.</div>';
     return;
   }
-  target.innerHTML=scannerResults.map((r,i)=>{
+  const familyName=name=>({
+    trend_pullback:'ادامه روند و پولبک',
+    donchian_breakout:'شکست کانال دونچیان',
+    rsi_bollinger_reversion:'بازگشت به میانگین RSI/بولینگر'
+  }[name]||name||'—');
+  target.innerHTML=scannerResults.map(r=>{
     const label=r.direction==='BUY'?'خرید':r.direction==='SELL'?'فروش':r.error?'خطا':'انتظار';
     const cls=r.direction==='BUY'?'buy':r.direction==='SELL'?'sell':'wait';
+    const wf=r.walk_forward||{};
     return '<article class="scanner-result"><div class="scanner-result-head"><b>'+escapeHtml(r.symbol)+'</b><span class="direction '+cls+'">'+label+'</span></div>'+
       (r.error?'<p>'+escapeHtml(r.error)+'</p>':
-      '<div class="scanner-stats"><span>امتیاز <b>'+fa(r.score)+'/100</b></span><span>قیمت <b>'+priceText(r.last_price)+'</b></span><span>RSI <b>'+priceText(r.rsi14)+'</b></span></div>'+
+      '<div class="scanner-stats"><span>استراتژی <b>'+escapeHtml(familyName(r.symbol_strategy))+'</b></span><span>وین‌ریت آزمون <b>'+fa(wf.test_win_rate||0)+'٪</b></span><span>PF <b>'+fa(wf.test_profit_factor||0)+'</b></span><span>تعداد آزمون <b>'+fa(wf.test_trades||0)+'</b></span><span>خالص R <b>'+fa(wf.test_net_r||0)+'</b></span></div>'+
       '<p>'+escapeHtml(r.reason||'')+'</p>'+
-      (r.direction==='WAIT'?'<small>شرایط الگوریتم برای ورود کافی نیست.</small>':'<div class="scanner-levels"><span>ورود <b>'+priceText(r.entry)+'</b></span><span>حد ضرر <b>'+priceText(r.stop_loss)+'</b></span><span>حد سود <b>'+priceText(r.take_profit)+'</b></span></div>'))+
+      (r.direction==='WAIT'?'<small>فیلترهای کیفیت یا شرط ورود برقرار نیست؛ سیگنال صادر نشد.</small>':'<div class="scanner-levels"><span>ورود مرجع <b>'+priceText(r.entry_reference)+'</b></span><span>حد ضرر <b>'+priceText(r.stop_loss)+'</b></span><span>حد سود <b>'+priceText(r.take_profit)+'</b></span></div>'))+
       '</article>';
   }).join('');
   const save=$('#saveScannerSignals');
-  if(save) save.disabled=!scannerResults.some(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL'));
+  if(save)save.disabled=!scannerResults.some(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL'));
 }
 $('#runScanner')?.addEventListener('click',async()=>{
   if(scannerBusy)return;
@@ -747,7 +753,7 @@ $('#runScanner')?.addEventListener('click',async()=>{
     const symbol=symbols[i];
     if(progress)progress.textContent='در حال تحلیل '+symbol+' · '+fa(i+1)+' از '+fa(symbols.length)+' · لطفاً صفحه را باز نگه دار.';
     try{
-      const data=await api('/api/analysis/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval));
+      const data=await api('/api/ai/signal/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval)+'&cost_bps=4');
       scannerResults.push({...data,symbol,interval,error:null});
     }catch(error){
       scannerResults.push({symbol,interval,error:error.message});
@@ -775,10 +781,10 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
       symbol:r.symbol,
       timeframe:r.interval,
       direction:r.direction,
-      entry:r.entry==null?'':String(r.entry),
+      entry:r.entry_reference==null?'':String(r.entry_reference),
       stop:r.stop_loss==null?'':String(r.stop_loss),
       target:r.take_profit==null?'':String(r.take_profit),
-      reason:'اسکن الگوریتمی · امتیاز '+r.score+'/100 · '+(r.reason||''),
+      reason:'اسکن چنداستراتژی · '+(r.symbol_strategy||'')+' · وین‌ریت آزمون '+(r.walk_forward?.test_win_rate??'—')+'٪ · PF '+(r.walk_forward?.test_profit_factor??'—')+' · '+(r.reason||''),
       time:new Date().toLocaleString('fa-IR')
     });
     added++;
