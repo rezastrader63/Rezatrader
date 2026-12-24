@@ -67,20 +67,79 @@ def _candidates():
     ]
 
 
-def _signal(candles, index, config):
-    history = candles[:index + 1]
-    closes = [bar["close"] for bar in history]
-    last = closes[-1]
-    momentum = _rsi(closes)
-    volatility = _atr(history)
+def _ema_series(values, period):
+    result = [None] * len(values)
+    if len(values) < period:
+        return result
+    alpha = 2.0 / (period + 1.0)
+    value = sum(values[:period]) / period
+    result[period-1] = value
+    for i in range(period, len(values)):
+        value = alpha * values[i] + (1.0-alpha) * value
+        result[i] = value
+    return result
+
+
+def _prepare(candles, config):
+    """Precompute rolling indicators once per candidate instead of per bar."""
+    closes = [bar["close"] for bar in candles]
+    periods = {20, 50}
+    if "fast" in config:
+        periods.add(config["fast"])
+    if "slow" in config:
+        periods.add(config["slow"])
+    ema_values = {period: _ema_series(closes, period) for period in periods}
+
+    rsi_values = [None] * len(candles)
+    changes = [0.0] + [closes[i]-closes[i-1] for i in range(1, len(closes))]
+    for i in range(14, len(closes)):
+        window = changes[i-13:i+1]
+        gains = sum(max(x, 0.0) for x in window) / 14.0
+        losses = sum(max(-x, 0.0) for x in window) / 14.0
+        rsi_values[i] = 50.0 if losses == 0 and gains == 0 else (100.0 if losses == 0 else 100.0-100.0/(1.0+gains/losses))
+
+    true_ranges = [0.0] * len(candles)
+    for i in range(1, len(candles)):
+        bar = candles[i]
+        previous = closes[i-1]
+        true_ranges[i] = max(bar["high"]-bar["low"], abs(bar["high"]-previous), abs(bar["low"]-previous))
+    atr_values = [None] * len(candles)
+    for i in range(14, len(candles)):
+        atr_values[i] = sum(true_ranges[i-13:i+1]) / 14.0
+
+    bands = {}
+    if config["family"] == "rsi_bollinger_reversion":
+        period = 20
+        deviations = config["band_dev"]
+        lower_values = [None] * len(candles)
+        upper_values = [None] * len(candles)
+        for i in range(period-1, len(candles)):
+            window = closes[i-period+1:i+1]
+            mean = sum(window) / period
+            variance = sum((x-mean)**2 for x in window) / period
+            width = deviations * sqrt(variance)
+            lower_values[i] = mean-width
+            upper_values[i] = mean+width
+        bands[(period, deviations)] = (lower_values, upper_values)
+
+    return {"closes": closes, "ema": ema_values, "rsi": rsi_values, "atr": atr_values, "bands": bands}
+
+
+def _signal(candles, index, config, prepared=None):
+    if prepared is None:
+        prepared = _prepare(candles, config)
+    closes = prepared["closes"]
+    last = closes[index]
+    momentum = prepared["rsi"][index]
+    volatility = prepared["atr"][index]
     if momentum is None or volatility is None or volatility <= 0:
         return None, None
 
     family = config["family"]
     direction = None
     if family == "trend_pullback":
-        fast = _ema(closes, config["fast"])
-        slow = _ema(closes, config["slow"])
+        fast = prepared["ema"][config["fast"]][index]
+        slow = prepared["ema"][config["slow"]][index]
         if fast is None or slow is None:
             return None, None
         if fast > slow and last > fast and config["rsi_low"] < momentum < config["rsi_high"]:
@@ -99,17 +158,17 @@ def _signal(candles, index, config):
         elif last < lower:
             direction = "SELL"
         if direction and config["trend_filter"]:
-            fast = _ema(closes, 20)
-            slow = _ema(closes, 50)
+            fast = prepared["ema"][20][index]
+            slow = prepared["ema"][50][index]
             if fast is None or slow is None or (direction == "BUY" and fast <= slow) or (direction == "SELL" and fast >= slow):
                 direction = None
     elif family == "rsi_bollinger_reversion":
-        lower, upper = _bollinger(closes, 20, config["band_dev"])
-        if lower is None:
+        lower, upper = prepared["bands"][(20, config["band_dev"])]
+        if lower[index] is None:
             return None, None
-        if momentum <= config["rsi_entry"] and last < lower:
+        if momentum <= config["rsi_entry"] and last < lower[index]:
             direction = "BUY"
-        elif momentum >= 100-config["rsi_entry"] and last > upper:
+        elif momentum >= 100-config["rsi_entry"] and last > upper[index]:
             direction = "SELL"
 
     return direction, volatility
@@ -118,10 +177,11 @@ def _signal(candles, index, config):
 def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
     """Simulate [start, end); next-open entries; conservative stop-first fills."""
     trades = []
+    prepared = _prepare(candles, config)
     index = max(start, 55)
     end = min(end, len(candles))
     while index + 1 < end:
-        direction, volatility = _signal(candles, index, config)
+        direction, volatility = _signal(candles, index, config, prepared)
         if not direction or not volatility or not isfinite(volatility):
             index += 1
             continue
@@ -263,7 +323,7 @@ def strategy_signal(candles, cost_bps=4.0):
         return {"direction": "WAIT", "reason": "No completed walk-forward fold."}
     latest = candles[-1]
     selected = research["fold_results"][-1]["parameters"]
-    direction, volatility = _signal(candles, len(candles)-1, selected)
+    direction, volatility = _signal(candles, len(candles)-1, selected, _prepare(candles, selected))
     eligible = research["paper_test_eligible"]
     if not eligible:
         direction = None
