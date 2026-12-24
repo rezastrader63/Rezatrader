@@ -278,7 +278,7 @@ def get_candles(symbol, interval="15min", outputsize=100):
         outputsize = int(outputsize)
     except (TypeError, ValueError):
         raise HTTPException(status_code=400, detail="Invalid candle count.")
-    outputsize = max(55, min(outputsize, 150))
+    outputsize = max(55, min(outputsize, 500))
 
     if symbol in FOREX_SYMBOLS:
         provider_symbol = FOREX_SYMBOLS[symbol]
@@ -605,3 +605,137 @@ def analyze_endpoint(symbol: str, interval: str = "15min"):
 @app.get("/api/analysis/{symbol}")
 def analysis_compat(symbol: str, interval: str = "15min"):
     return analyze(symbol, interval)
+
+
+# Research-only adaptive strategy evaluation. This module never places orders.
+def _evaluate_candidate(candles, start, end, fast, slow, rsi_low, rsi_high, cost_bps=2.0):
+    closes = [c["close"] for c in candles]
+    trades = []
+    i = max(start, slow + 1)
+    end = min(end, len(candles) - 1)
+
+    while i < end - 1:
+        prefix = closes[:i + 1]
+        fast_ema = ema(prefix, fast)
+        slow_ema = ema(prefix, slow)
+        momentum = rsi(prefix)
+        volatility = atr(candles[:i + 1])
+        if not fast_ema or not slow_ema or not momentum or not volatility or volatility <= 0:
+            i += 1
+            continue
+
+        direction = None
+        if fast_ema > slow_ema and closes[i] > fast_ema and rsi_low < momentum < rsi_high:
+            direction = "BUY"
+        elif fast_ema < slow_ema and closes[i] < fast_ema and (100-rsi_high) < momentum < (100-rsi_low):
+            direction = "SELL"
+
+        if not direction:
+            i += 1
+            continue
+
+        entry = candles[i + 1]["open"]
+        risk_distance = 1.5 * volatility
+        reward_distance = 3.0 * volatility
+        stop = entry - risk_distance if direction == "BUY" else entry + risk_distance
+        target = entry + reward_distance if direction == "BUY" else entry - reward_distance
+        exit_price = candles[min(i + 24, end)]["close"]
+        exit_index = min(i + 24, end)
+        outcome = "TIME"
+
+        for j in range(i + 1, min(i + 25, end + 1)):
+            bar = candles[j]
+            if direction == "BUY":
+                hit_stop = bar["low"] <= stop
+                hit_target = bar["high"] >= target
+            else:
+                hit_stop = bar["high"] >= stop
+                hit_target = bar["low"] <= target
+            # Conservative handling when both levels fall inside one candle.
+            if hit_stop:
+                exit_price, outcome, exit_index = stop, "LOSS", j
+                break
+            if hit_target:
+                exit_price, outcome, exit_index = target, "WIN", j
+                break
+
+        gross = (exit_price - entry) if direction == "BUY" else (entry - exit_price)
+        fee = entry * (cost_bps / 10000.0)
+        net_r = (gross - fee) / risk_distance
+        trades.append({"r": net_r, "outcome": outcome, "entry_index": i + 1, "exit_index": exit_index})
+        i = max(i + 1, exit_index + 1)
+
+    if not trades:
+        return {"trades": 0, "win_rate": 0.0, "net_r": 0.0, "profit_factor": 0.0, "max_drawdown_r": 0.0}
+
+    wins = [x["r"] for x in trades if x["r"] > 0]
+    losses = [abs(x["r"]) for x in trades if x["r"] < 0]
+    equity = peak = drawdown = 0.0
+    for trade in trades:
+        equity += trade["r"]
+        peak = max(peak, equity)
+        drawdown = max(drawdown, peak - equity)
+    return {
+        "trades": len(trades),
+        "win_rate": round(100 * sum(1 for x in trades if x["r"] > 0) / len(trades), 2),
+        "net_r": round(sum(x["r"] for x in trades), 2),
+        "profit_factor": round(sum(wins) / sum(losses), 2) if losses else (99.0 if wins else 0.0),
+        "max_drawdown_r": round(drawdown, 2)
+    }
+
+
+def adaptive_backtest(symbol, interval="15min", cost_bps=2.0):
+    candles = get_candles(symbol, interval, 500)
+    if len(candles) < 140:
+        raise HTTPException(status_code=422, detail="At least 140 historical candles are required.")
+    split = int(len(candles) * 0.7)
+    candidates = [
+        (10, 40, 48, 68), (10, 50, 50, 70),
+        (20, 50, 48, 68), (20, 60, 50, 70),
+        (12, 48, 45, 65), (15, 55, 50, 68)
+    ]
+    ranked = []
+    for fast, slow, low, high in candidates:
+        result = _evaluate_candidate(candles, 0, split, fast, slow, low, high, cost_bps)
+        ranked.append({"parameters": {"ema_fast": fast, "ema_slow": slow, "rsi_low": low, "rsi_high": high}, "train": result})
+    ranked.sort(key=lambda x: (x["train"]["net_r"], x["train"]["profit_factor"]), reverse=True)
+    best = ranked[0]
+    p = best["parameters"]
+    test = _evaluate_candidate(candles, split, len(candles)-1, p["ema_fast"], p["ema_slow"], p["rsi_low"], p["rsi_high"], cost_bps)
+    eligible = (
+        test["trades"] >= 20 and test["win_rate"] >= 55
+        and test["profit_factor"] >= 1.2 and test["net_r"] > 0
+        and test["max_drawdown_r"] <= 5
+    )
+    return {
+        "symbol": symbol.upper(), "interval": interval,
+        "method": "train_test_parameter_selection",
+        "candles": len(candles), "train_candles": split,
+        "test_candles": len(candles)-split,
+        "selected_parameters": p,
+        "train_metrics": best["train"],
+        "out_of_sample_metrics": test,
+        "paper_test_eligible": eligible,
+        "live_trading_enabled": False,
+        "warning": "Research estimate only. No walk-forward rolling validation, broker spread model, slippage model, or live execution. Passing this test never authorizes live orders."
+    }
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    return {
+        "engine": "adaptive_strategy_research",
+        "status": "research_only",
+        "machine_learning_model": False,
+        "self_modifying_live_strategy": False,
+        "live_trading_enabled": False,
+        "capabilities": ["parameter_selection_on_training_data", "out_of_sample_evaluation"],
+        "next_requirements": ["rolling_walk_forward", "broker_specific_costs", "paper_trading", "risk_limits", "human_approval"]
+    }
+
+
+@app.get("/api/ai/backtest/{symbol}")
+def ai_backtest_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 2.0):
+    if cost_bps < 0 or cost_bps > 100:
+        raise HTTPException(status_code=400, detail="cost_bps must be between 0 and 100.")
+    return adaptive_backtest(symbol, interval, cost_bps)
