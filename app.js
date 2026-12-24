@@ -283,6 +283,60 @@ $('#exportCsv')?.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 });
 
+$('#exportBackup')?.addEventListener('click',()=>{
+  const backup={
+    format:'reza-trader-backup',
+    version:1,
+    exported_at:new Date().toISOString(),
+    watch,
+    journal,
+    settings:read('settings',{}),
+    apiBase:read('apiBase','')
+  };
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='reza-trader-backup.json';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast('نسخه پشتیبان ساخته شد');
+});
+
+$('#importBackup')?.addEventListener('click',()=>$('#backupFile')?.click());
+$('#backupFile')?.addEventListener('change',async event=>{
+  const file=event.target.files?.[0];
+  if(!file)return;
+  try{
+    const backup=JSON.parse(await file.text());
+    if(backup.format!=='reza-trader-backup'||!Array.isArray(backup.watch)||!Array.isArray(backup.journal)){
+      throw new Error('ساختار فایل پشتیبان معتبر نیست');
+    }
+    if(!confirm('واچ‌لیست و ژورنال فعلی با اطلاعات فایل پشتیبان جایگزین شود؟'))return;
+    watch=[...new Set(backup.watch.filter(s=>typeof s==='string'&&/^[A-Z0-9._-]{3,15}$/.test(s)))];
+    journal=backup.journal.slice(0,5000);
+    write('watch',watch);
+    write('journal',journal);
+    if(backup.settings&&typeof backup.settings==='object'){
+      write('settings',backup.settings);
+      if(backup.settings.name&&$('#displayName'))$('#displayName').value=backup.settings.name;
+      if(backup.settings.symbol&&$('#defaultSymbol'))$('#defaultSymbol').value=backup.settings.symbol;
+    }
+    if(typeof backup.apiBase==='string'&&backup.apiBase.startsWith('https://')){
+      write('apiBase',backup.apiBase);
+      if($('#apiBase'))$('#apiBase').value=backup.apiBase;
+    }
+    renderWatch();
+    renderJournal();
+    if(typeof startMarketRefresh==='function')startMarketRefresh();
+    toast('نسخه پشتیبان بازیابی شد');
+  }catch(error){
+    toast('بازیابی انجام نشد: '+error.message);
+  }finally{
+    event.target.value='';
+  }
+});
+
 $('#clearJournal')?.addEventListener('click', () => {
   if (confirm('تمام سوابق ژورنال این دستگاه پاک شود؟')) {
     journal = [];
