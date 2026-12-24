@@ -52,6 +52,7 @@
   <p class="scanner-note">هر نماد با موتور چنداستراتژی و فیلتر Walk-forward بررسی می‌شود. برای کنترل سهمیه سرویس داده، هر بار حداکثر ۴ نماد اسکن می‌شود. اگر آزمون تاریخی کیفیت کافی نداشته باشد، خروجی WAIT خواهد بود.</p>
   <div class="scanner-controls"><label for="scannerInterval">تایم‌فریم اسکن</label><select id="scannerInterval"><option value="5min">M5</option><option value="15min" selected>M15</option><option value="30min">M30</option><option value="1h">H1</option><option value="4h">H4</option></select><button class="primary-btn" id="runScanner">شروع اسکن واچ‌لیست</button></div>
   <div id="scannerProgress" class="scanner-progress" aria-live="polite">هنوز اسکن انجام نشده است.</div>
+  <div class="control-line"><div><b>اسکن خودکار هر ۳۰ دقیقه</b><small>فقط وقتی اپ باز و فعال است؛ سیگنال‌ها را در ژورنال آزمایشی ذخیره می‌کند، نه سفارش واقعی.</small></div><button class="switch" id="autoScanToggle" aria-pressed="false"><i></i></button></div>
   <div id="scannerResults" class="scanner-results"><div class="empty-state">پس از اجرای اسکن، نتیجه نمادها اینجا نمایش داده می‌شود.</div></div>
   <div class="form-actions"><button class="primary-btn compact" id="saveScannerSignals" disabled>ذخیره سیگنال‌های خرید و فروش در ژورنال</button></div>
 </div>
