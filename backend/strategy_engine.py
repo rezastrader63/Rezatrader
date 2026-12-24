@@ -437,7 +437,8 @@ def strategy_signal(candles, cost_bps=4.0):
             "test_win_rate": research["test_win_rate"],
             "test_profit_factor": research["test_profit_factor"],
             "test_net_r": research["test_net_r"],
-            "max_fold_drawdown_r": research["max_fold_drawdown_r"]
+            "test_max_drawdown_r": research["test_max_drawdown_r"],
+            "positive_test_fold_ratio": research["positive_test_fold_ratio"]
         },
         "reason": (
             "Signal from the latest closed candle using the strategy selected before the latest test block."
