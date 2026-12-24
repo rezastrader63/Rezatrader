@@ -102,7 +102,7 @@ class MarketResilienceTests(unittest.TestCase):
     def test_health_never_enables_live_orders(self):
         result = main.health()
         self.assertFalse(result["live_orders"])
-        self.assertEqual(result["version"], "1.6.0")
+        self.assertEqual(result["version"], "2.0.0")
 
 
 if __name__ == "__main__":
