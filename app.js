@@ -968,22 +968,6 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
     button.textContent='به‌روزرسانی دوباره نتایج آزمایشی';
   }
 });
- + amount.toFixed(2);
-  if ($('#lotOutput')) {
-    if (Number.isFinite(unitValue) && unitValue > 0) {
-      const lots = amount / (d * unitValue);
-      $('#lotOutput').textContent = 'حجم محاسباتی: ' + lots.toFixed(3) + ' لات · بر اساس ارزش واردشده برای هر 1.0 تغییر قیمت';
-    } else {
-      $('#lotOutput').textContent = 'برای محاسبه حجم، ارزش هر واحد تغییر قیمت در قرارداد بروکر را وارد کن.';
-    }
-  }
-}
-
-$('#calcRisk')?.addEventListener('click', calc);
-
-['riskBalance', 'riskPercent', 'stopDistance', 'unitValuePerLot'].forEach(id => {
-  $('#' + id)?.addEventListener('input', calc);
-});
 
 $('#exportCsv')?.addEventListener('click', () => {
   const rows = [
