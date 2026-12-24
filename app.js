@@ -957,10 +957,12 @@ $('#runAiBacktest')?.addEventListener('click',async()=>{
        '<div><small>تعداد معاملات آزمون</small><b>'+fa(result.test_trades||0)+'</b></div>'+
        '<div><small>فاکتور سود کل</small><b>'+fa(result.test_profit_factor||0)+'</b></div>'+
        '<div><small>سود خالص کل (R)</small><b>'+fa(result.test_net_r||0)+'</b></div>'+
-       '<div><small>بیشترین افت یک بازه (R)</small><b>'+fa(result.max_fold_drawdown_r||0)+'</b></div>'+
+       '<div><small>بیشترین افت کل آزمون (R)</small><b>'+fa(result.test_max_drawdown_r||0)+'</b></div>'+
+       '<div><small>بازه‌های سودده</small><b>'+fa(result.positive_test_folds||0)+' / '+fa(result.folds||0)+'</b></div>'+
        '<div><small>هزینه فرضی رفت‌وبرگشت</small><b>'+fa(result.cost_bps_round_trip||0)+' bps</b></div></div>'+
        '<div class="ai-parameters">روش آزمون: انتخاب استراتژی فقط با داده‌های گذشته، سپس ارزیابی روی بازه بعدی که در انتخاب استفاده نشده است.</div>'+
        '<div class="ai-table-wrap"><table class="ai-table"><thead><tr><th>بازه</th><th>استراتژی منتخب</th><th>تعداد</th><th>وین‌ریت</th><th>خالص R</th><th>PF</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+       '<div class="ai-parameters">ثبات بین بازه‌ها: '+fa((result.positive_test_fold_ratio||0)*100)+'٪ · امید ریاضی هر معامله: '+fa(result.test_expectancy_r||0)+'R</div>'+
        '<div class="ai-verdict">'+(result.paper_test_eligible?'حداقل شروط آماری اولیه برای ورود به آزمون کاغذی را پاس کرده است؛ هنوز مجوز معامله نیست.':'حداقل شروط اولیه آزمون کاغذی را پاس نکرده است؛ فعلاً رد می‌شود.')+'</div>'+
        '<p class="scanner-note">'+escapeHtml(result.warning||'')+'</p>';
     }
