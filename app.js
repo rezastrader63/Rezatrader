@@ -789,40 +789,48 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
 });
 
 
-// AI research panel: parameter selection + out-of-sample test only.
+// Multi-strategy walk-forward research; no live orders.
 $('#runAiBacktest')?.addEventListener('click',async()=>{
   const button=$('#runAiBacktest');
   const status=$('#aiStatus');
   const output=$('#aiResults');
   if(button.disabled)return;
   button.disabled=true;
-  button.textContent='در حال دریافت داده و آزمایش…';
-  if(status)status.textContent='در حال اجرای ارزیابی پژوهشی. ممکن است سرویس داده چند لحظه زمان ببرد.';
+  button.textContent='در حال اجرای Walk-forward…';
+  if(status)status.textContent='سه خانواده استراتژی روی بخش‌های زمانی جداگانه ارزیابی می‌شوند. لطفاً صفحه را باز نگه دار.';
   if(output)output.innerHTML='';
   try{
     const symbol=$('#aiSymbol')?.value||'XAUUSD';
     const interval=$('#aiInterval')?.value||'15min';
-    const result=await api('/api/ai/backtest/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval)+'&cost_bps=2');
-    const train=result.train_metrics||{};
-    const test=result.out_of_sample_metrics||{};
-    if(status)status.textContent='ارزیابی تمام شد · '+fa(result.candles)+' کندل · '+fa(result.train_candles)+' آموزش / '+fa(result.test_candles)+' آزمون';
+    const cost=Math.max(0,Math.min(200,Number($('#aiCostBps')?.value||4)));
+    const result=await api('/api/ai/walk-forward/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval)+'&cost_bps='+encodeURIComponent(cost));
+    if(status)status.textContent='آزمون تمام شد · '+fa(result.candles)+' کندل · '+fa(result.folds)+' بازه مستقل · '+fa(result.test_trades)+' معامله خارج از نمونه';
     if(output){
-      const p=result.selected_parameters||{};
+      const strategyName=name=>({
+        trend_pullback:'ادامه روند و پولبک',
+        donchian_breakout:'شکست کانال دونچیان',
+        rsi_bollinger_reversion:'بازگشت به میانگین RSI و باند بولینگر'
+      }[name]||name);
+      const rows=(result.fold_results||[]).map((fold,i)=>{
+        const m=fold.test_metrics||{};
+        return '<tr><td>'+fa(i+1)+'</td><td>'+escapeHtml(strategyName(fold.selected_strategy))+'</td><td>'+fa(m.trades||0)+'</td><td>'+fa(m.win_rate||0)+'٪</td><td>'+fa(m.net_r||0)+'</td><td>'+fa(m.profit_factor||0)+'</td></tr>';
+      }).join('');
       output.innerHTML='<div class="ai-metrics">'+
-       '<div><small>وین‌ریت آزمون</small><b>'+fa(test.win_rate||0)+'٪</b></div>'+
-       '<div><small>تعداد معاملات آزمون</small><b>'+fa(test.trades||0)+'</b></div>'+
-       '<div><small>فاکتور سود</small><b>'+fa(test.profit_factor||0)+'</b></div>'+
-       '<div><small>سود خالص (R)</small><b>'+fa(test.net_r||0)+'</b></div>'+
-       '<div><small>بیشترین افت (R)</small><b>'+fa(test.max_drawdown_r||0)+'</b></div>'+
-       '<div><small>وین‌ریت آموزش</small><b>'+fa(train.win_rate||0)+'٪</b></div></div>'+
-       '<div class="ai-parameters">پارامتر منتخب: EMA '+fa(p.ema_fast)+' / '+fa(p.ema_slow)+' · RSI '+fa(p.rsi_low)+' تا '+fa(p.rsi_high)+'</div>'+
-       '<div class="ai-verdict">'+(result.paper_test_eligible?'شرایط اولیه ورود به مرحله آزمون دمو را دارد.':'شرایط اولیه ورود به آزمون دمو را ندارد.')+'</div>'+
+       '<div><small>وین‌ریت کل آزمون</small><b>'+fa(result.test_win_rate||0)+'٪</b></div>'+
+       '<div><small>تعداد معاملات آزمون</small><b>'+fa(result.test_trades||0)+'</b></div>'+
+       '<div><small>فاکتور سود کل</small><b>'+fa(result.test_profit_factor||0)+'</b></div>'+
+       '<div><small>سود خالص کل (R)</small><b>'+fa(result.test_net_r||0)+'</b></div>'+
+       '<div><small>بیشترین افت یک بازه (R)</small><b>'+fa(result.max_fold_drawdown_r||0)+'</b></div>'+
+       '<div><small>هزینه فرضی رفت‌وبرگشت</small><b>'+fa(result.cost_bps_round_trip||0)+' bps</b></div></div>'+
+       '<div class="ai-parameters">روش آزمون: انتخاب استراتژی فقط با داده‌های گذشته، سپس ارزیابی روی بازه بعدی که در انتخاب استفاده نشده است.</div>'+
+       '<div class="ai-table-wrap"><table class="ai-table"><thead><tr><th>بازه</th><th>استراتژی منتخب</th><th>تعداد</th><th>وین‌ریت</th><th>خالص R</th><th>PF</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+       '<div class="ai-verdict">'+(result.paper_test_eligible?'حداقل شروط آماری اولیه برای ورود به آزمون کاغذی را پاس کرده است؛ هنوز مجوز معامله نیست.':'حداقل شروط اولیه آزمون کاغذی را پاس نکرده است؛ فعلاً رد می‌شود.')+'</div>'+
        '<p class="scanner-note">'+escapeHtml(result.warning||'')+'</p>';
     }
   }catch(error){
-    if(status)status.textContent='بک‌تست انجام نشد: '+error.message;
+    if(status)status.textContent='ارزیابی انجام نشد: '+error.message;
   }finally{
     button.disabled=false;
-    button.textContent='اجرای دوباره بک‌تست';
+    button.textContent='اجرای دوباره Walk-forward';
   }
 });
