@@ -74,6 +74,31 @@ class MarketResilienceTests(unittest.TestCase):
         gold = next(item for item in result["markets"] if item["symbol"] == "XAUUSD")
         self.assertEqual(gold["price"], 2300.0)
 
+    def test_forex_refresh_prioritizes_core_symbols_and_respects_budget(self):
+        with patch.object(main, "TWELVEDATA_API_KEY", "test-key"), \
+             patch.object(main, "FOREX_CORE_NEXT_REFRESH", 0), \
+             patch.object(main, "FOREX_ROTATION_NEXT_REFRESH", 0), \
+             patch.object(main, "FOREX_ROTATION_INDEX", 0), \
+             patch.object(main, "FOREX_PRICE_CACHE", {}), \
+             patch.object(main.time, "time", return_value=1000), \
+             patch.object(main, "get_json", return_value={"price": "1.25"}) as request:
+            main.refresh_forex_prices()
+            self.assertEqual(request.call_count, 8)
+            self.assertIn("XAUUSD", main.FOREX_PRICE_CACHE)
+            self.assertIn("EURUSD", main.FOREX_PRICE_CACHE)
+            main.refresh_forex_prices()
+            self.assertEqual(request.call_count, 8)
+
+        with patch.object(main, "TWELVEDATA_API_KEY", "test-key"), \
+             patch.object(main, "FOREX_CORE_NEXT_REFRESH", 1900), \
+             patch.object(main, "FOREX_ROTATION_NEXT_REFRESH", 4600), \
+             patch.object(main, "FOREX_ROTATION_INDEX", 4), \
+             patch.object(main, "FOREX_PRICE_CACHE", {}), \
+             patch.object(main.time, "time", return_value=1900), \
+             patch.object(main, "get_json", return_value={"price": "1.25"}) as request:
+            main.refresh_forex_prices()
+            self.assertEqual(request.call_count, 4)
+
     def test_health_never_enables_live_orders(self):
         result = main.health()
         self.assertFalse(result["live_orders"])
