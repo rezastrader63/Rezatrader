@@ -128,3 +128,11 @@ class WalkForwardStrategyTests(unittest.TestCase):
         low_cost = _simulate(candles, 180, 420, config, cost_bps=1)
         high_cost = _simulate(candles, 180, 420, config, cost_bps=20)
         self.assertLessEqual(high_cost["net_r"], low_cost["net_r"])
+
+
+    def test_strategy_signal_never_enables_live_orders(self):
+        from backend.strategy_engine import strategy_signal
+        result = strategy_signal(self.sample_candles())
+        self.assertIn(result["direction"], {"BUY", "SELL", "WAIT"})
+        self.assertFalse(result["live_trading_enabled"])
+        self.assertIn("walk_forward", result)
