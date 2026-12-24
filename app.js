@@ -787,3 +787,42 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
   renderJournal();
   toast(added?fa(added)+' تحلیل به ژورنال اضافه شد':'این نتایج قبلاً ذخیره شده‌اند');
 });
+
+
+// AI research panel: parameter selection + out-of-sample test only.
+$('#runAiBacktest')?.addEventListener('click',async()=>{
+  const button=$('#runAiBacktest');
+  const status=$('#aiStatus');
+  const output=$('#aiResults');
+  if(button.disabled)return;
+  button.disabled=true;
+  button.textContent='در حال دریافت داده و آزمایش…';
+  if(status)status.textContent='در حال اجرای ارزیابی پژوهشی. ممکن است سرویس داده چند لحظه زمان ببرد.';
+  if(output)output.innerHTML='';
+  try{
+    const symbol=$('#aiSymbol')?.value||'XAUUSD';
+    const interval=$('#aiInterval')?.value||'15min';
+    const result=await api('/api/ai/backtest/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval)+'&cost_bps=2');
+    const train=result.train_metrics||{};
+    const test=result.out_of_sample_metrics||{};
+    if(status)status.textContent='ارزیابی تمام شد · '+fa(result.candles)+' کندل · '+fa(result.train_candles)+' آموزش / '+fa(result.test_candles)+' آزمون';
+    if(output){
+      const p=result.selected_parameters||{};
+      output.innerHTML='<div class="ai-metrics">'+
+       '<div><small>وین‌ریت آزمون</small><b>'+fa(test.win_rate||0)+'٪</b></div>'+
+       '<div><small>تعداد معاملات آزمون</small><b>'+fa(test.trades||0)+'</b></div>'+
+       '<div><small>فاکتور سود</small><b>'+fa(test.profit_factor||0)+'</b></div>'+
+       '<div><small>سود خالص (R)</small><b>'+fa(test.net_r||0)+'</b></div>'+
+       '<div><small>بیشترین افت (R)</small><b>'+fa(test.max_drawdown_r||0)+'</b></div>'+
+       '<div><small>وین‌ریت آموزش</small><b>'+fa(train.win_rate||0)+'٪</b></div></div>'+
+       '<div class="ai-parameters">پارامتر منتخب: EMA '+fa(p.ema_fast)+' / '+fa(p.ema_slow)+' · RSI '+fa(p.rsi_low)+' تا '+fa(p.rsi_high)+'</div>'+
+       '<div class="ai-verdict">'+(result.paper_test_eligible?'شرایط اولیه ورود به مرحله آزمون دمو را دارد.':'شرایط اولیه ورود به آزمون دمو را ندارد.')+'</div>'+
+       '<p class="scanner-note">'+escapeHtml(result.warning||'')+'</p>';
+    }
+  }catch(error){
+    if(status)status.textContent='بک‌تست انجام نشد: '+error.message;
+  }finally{
+    button.disabled=false;
+    button.textContent='اجرای دوباره بک‌تست';
+  }
+});
