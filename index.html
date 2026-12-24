@@ -80,7 +80,8 @@
   <div><label for="riskBalance">موجودی حساب (دلار)</label><input id="riskBalance" type="number" value="1000" min="1"></div>
   <div><label for="riskPercent">ریسک هر معامله (%)</label><input id="riskPercent" type="number" value="0.5" min="0.1" max="2" step="0.1"></div>
   <div><label for="stopDistance">فاصله حد ضرر (واحد قیمت)</label><input id="stopDistance" type="number" value="5" min="0.00001" step="0.1"></div>
- </div><div class="risk-output"><span>حداکثر مبلغ ریسک</span><strong id="riskAmount">$5.00</strong><small>این عدد حجم لات را تعیین نمی‌کند.</small></div><p class="footnote">برای محاسبه حجم دقیق باید مشخصات قرارداد، ارزش هر پوینت، ارز حساب و شرایط نماد در بروکر مشخص باشد.</p></div>
+  <div class="full"><label for="unitValuePerLot">ارزش هر واحد تغییر قیمت برای یک لات (طبق مشخصات بروکر)</label><input id="unitValuePerLot" type="number" min="0" step="0.01" placeholder="مثلاً 100 دلار به ازای هر 1.0 تغییر قیمت"></div>
+ </div><div class="risk-output"><span>حداکثر مبلغ ریسک</span><strong id="riskAmount">$5.00</strong><small id="lotOutput">برای محاسبه حجم، ارزش هر واحد تغییر قیمت در قرارداد بروکر را وارد کن.</small></div><p class="footnote">حجم فقط با مشخصات واقعی قرارداد بروکر قابل محاسبه است. مقدار اشتباه در این فیلد، حجم اشتباه تولید می‌کند؛ بازار به خطای تایپی رحم نمی‌کند.</p></div>
  <div class="surface"><div class="surface-head"><h3>قفل‌های ایمنی</h3><span class="tag green-tag">پیش‌فرض امن</span></div><div class="safety-row"><span>اجرای زنده</span><b>غیرفعال</b></div><div class="safety-row"><span>ریسک پیش‌فرض</span><b>۰٫۵٪</b></div><div class="safety-row"><span>تأیید انسانی سفارش</span><b>الزامی در طراحی</b></div><div class="safety-row"><span>محاسبه لات</span><b>نیازمند مشخصات بروکر</b></div></div></div>
 </section>
 <section id="journal" class="page">
