@@ -813,19 +813,23 @@ function renderScannerResults(){
   const save=$('#saveScannerSignals');
   if(save)save.disabled=!scannerResults.some(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL'));
 }
-$('#runScanner')?.addEventListener('click',async()=>{
-  if(scannerBusy)return;
+async function runScannerNow(automatic=false){
+  if(scannerBusy)return false;
   const progress=$('#scannerProgress');
   const button=$('#runScanner');
   const interval=$('#scannerInterval')?.value||'15min';
   const symbols=[...new Set(watch)].filter(s=>scannerSupported.has(s)).slice(0,4);
   if(!symbols.length){
-    toast('واچ‌لیست نماد پشتیبانی‌شده‌ای برای تحلیل ندارد');
-    return;
+    if(progress)progress.textContent='واچ‌لیست نماد پشتیبانی‌شده‌ای برای تحلیل ندارد.';
+    if(automatic)toast('اسکن خودکار: نماد پشتیبانی‌شده‌ای در واچ‌لیست نیست');
+    return false;
   }
   scannerBusy=true;
-  button.disabled=true;
-  button.textContent='اسکن در حال اجرا…';
+  if(automatic){
+    lastAutoScanAt=Date.now();
+    write('lastAutoScanAt',lastAutoScanAt);
+  }
+  if(button){button.disabled=true;button.textContent=automatic?'اسکن خودکار در حال اجرا…':'اسکن در حال اجرا…';}
   scannerResults=[];
   renderScannerResults();
   for(let i=0;i<symbols.length;i++){
@@ -838,17 +842,22 @@ $('#runScanner')?.addEventListener('click',async()=>{
       scannerResults.push({symbol,interval,error:error.message});
     }
     renderScannerResults();
-    if(i<symbols.length-1) await scannerDelay(8000);
+    if(i<symbols.length-1)await scannerDelay(8000);
   }
   const actionable=scannerResults.filter(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL')).length;
   if(progress)progress.textContent='اسکن تمام شد · '+fa(scannerResults.length)+' نماد بررسی شد · '+fa(actionable)+' نتیجه خرید/فروش · '+new Date().toLocaleTimeString('fa-IR');
   scannerBusy=false;
-  button.disabled=false;
-  button.textContent='اسکن دوباره';
-});
-$('#saveScannerSignals')?.addEventListener('click',()=>{
+  if(button){button.disabled=false;button.textContent='اسکن دوباره';}
+  if(automatic&&actionable){
+    saveScannerSignalsToJournal();
+    toast(fa(actionable)+' سیگنال آزمایشی به ژورنال اضافه شد');
+  }
+  return true;
+}
+
+function saveScannerSignalsToJournal(){
   const actionable=scannerResults.filter(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL'));
-  if(!actionable.length){toast('سیگنال خرید یا فروش معتبری برای ذخیره نیست');return;}
+  if(!actionable.length)return 0;
   const existing=new Set(journal.map(x=>x.scannerKey).filter(Boolean));
   let added=0;
   actionable.forEach(r=>{
@@ -874,11 +883,46 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
     });
     added++;
   });
-  write('journal',journal);
-  renderJournal();
-  toast(added?fa(added)+' تحلیل به ژورنال اضافه شد':'این نتایج قبلاً ذخیره شده‌اند');
+  if(added){write('journal',journal);renderJournal();}
+  return added;
+}
+
+$('#runScanner')?.addEventListener('click',()=>runScannerNow(false));
+$('#saveScannerSignals')?.addEventListener('click',()=>{
+  const added=saveScannerSignalsToJournal();
+  toast(added?fa(added)+' تحلیل به ژورنال اضافه شد':'سیگنال جدیدی برای ذخیره نیست یا قبلاً ثبت شده است');
 });
 
+let autoScanEnabled=Boolean(read('autoScan',false));
+let autoScannerTimer=null;
+let lastAutoScanAt=Number(read('lastAutoScanAt',0));
+function configureAutoScan(enabled,runImmediately=true){
+  autoScanEnabled=Boolean(enabled);
+  write('autoScan',autoScanEnabled);
+  const toggle=$('#autoScanToggle');
+  if(toggle){
+    toggle.classList.toggle('on',autoScanEnabled);
+    toggle.setAttribute('aria-pressed',String(autoScanEnabled));
+  }
+  if(autoScannerTimer){clearInterval(autoScannerTimer);autoScannerTimer=null;}
+  if(autoScanEnabled){
+    if(runImmediately&&navigator.onLine&&!document.hidden)runScannerNow(true);
+    autoScannerTimer=setInterval(()=>{
+      if(autoScanEnabled&&!document.hidden&&navigator.onLine)runScannerNow(true);
+    },30*60*1000);
+  }
+}
+$('#autoScanToggle')?.addEventListener('click',()=>{
+  configureAutoScan(!autoScanEnabled,true);
+  toast(autoScanEnabled?'اسکن خودکار فعال شد؛ فقط هنگام بازبودن اپ':'اسکن خودکار متوقف شد');
+});
+if(autoScanEnabled){
+  configureAutoScan(true,false);
+  if(Date.now()-lastAutoScanAt>=30*60*1000&&!document.hidden&&navigator.onLine)runScannerNow(true);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&navigator.onLine&&autoScanEnabled&&Date.now()-lastAutoScanAt>=30*60*1000)runScannerNow(true);
+});
 
 // Multi-strategy walk-forward research; no live orders.
 $('#runAiBacktest')?.addEventListener('click',async()=>{
