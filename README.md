@@ -1,6 +1,6 @@
 # Reza Trader
 
-A Persian, right-to-left, mobile-first trading research PWA. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
+A Persian, right-to-left, mobile-first trading research PWA. **Current frontend release: 4.0 · API: 2.0.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
 
 ## Current architecture
 
