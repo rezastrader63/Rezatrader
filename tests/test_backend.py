@@ -82,3 +82,49 @@ class MarketResilienceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class WalkForwardStrategyTests(unittest.TestCase):
+    @staticmethod
+    def sample_candles(count=420):
+        import math
+        candles = []
+        price = 2000.0
+        for i in range(count):
+            drift = 0.12 if (i // 35) % 2 == 0 else -0.10
+            wave = math.sin(i / 4.0) * 0.8
+            close = price + drift + wave
+            high = max(price, close) + 0.7
+            low = min(price, close) - 0.7
+            candles.append({
+                "datetime": str(i), "open": price,
+                "high": high, "low": low, "close": close
+            })
+            price = close
+        return candles
+
+    def test_walk_forward_has_separate_future_folds_and_no_live_execution(self):
+        from backend.strategy_engine import walk_forward
+        result = walk_forward(self.sample_candles())
+        self.assertEqual(result["method"], "expanding_window_walk_forward")
+        self.assertGreaterEqual(result["folds"], 3)
+        self.assertEqual(len(result["fold_results"]), result["folds"])
+        self.assertFalse(result["live_trading_enabled"])
+        for fold in result["fold_results"]:
+            self.assertLess(fold["train_end_index"], fold["test_end_index"])
+            self.assertIn(fold["selected_strategy"], {
+                "trend_pullback", "donchian_breakout", "rsi_bollinger_reversion"
+            })
+
+    def test_walk_forward_rejects_short_history(self):
+        from backend.strategy_engine import walk_forward
+        with self.assertRaises(ValueError):
+            walk_forward(self.sample_candles(200))
+
+    def test_higher_cost_cannot_improve_same_strategy_net_result(self):
+        from backend.strategy_engine import _candidates, _simulate
+        candles = self.sample_candles()
+        config = _candidates()[0]
+        low_cost = _simulate(candles, 180, 420, config, cost_bps=1)
+        high_cost = _simulate(candles, 180, 420, config, cost_bps=20)
+        self.assertLessEqual(high_cost["net_r"], low_cost["net_r"])
