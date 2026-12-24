@@ -786,7 +786,7 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
   const existing=new Set(journal.map(x=>x.scannerKey).filter(Boolean));
   let added=0;
   actionable.forEach(r=>{
-    const key=[r.symbol,r.interval,r.direction,String(r.last_price)].join('|');
+    const key=[r.symbol,r.interval,r.direction,String(r.entry_reference)].join('|');
     if(existing.has(key))return;
     journal.unshift({
       localId:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),
@@ -880,6 +880,11 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
       const data=await api('/api/candles?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&outputsize=5000');
       const candles=data.candles||[];
       trades.forEach(trade=>{
+        if(candles.length && String(trade.signalTime)<String(candles[0].datetime)){
+          trade.paperStatus='HISTORY_GAP';
+          trade.paperLastCheckedAt=new Date().toISOString();
+          return;
+        }
         const future=candles.filter(c=>String(c.datetime)>String(trade.signalTime));
         let closed=false;
         for(const bar of future){
