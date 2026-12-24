@@ -70,7 +70,7 @@ function renderJournal() {
             ${x.stop ? ' · SL: ' + escapeHtml(x.stop) : ''}
             ${x.target ? ' · TP: ' + escapeHtml(x.target) : ''}
             <br>${escapeHtml(x.reason || 'بدون توضیح')}
-            ${x.paperStatus ? '<br>آزمون کاغذی: ' + escapeHtml(({OPEN:'باز',WIN:'سود',LOSS:'ضرر',HISTORY_GAP:'فاصله داده'})[x.paperStatus] || x.paperStatus) + (x.paperResultR != null ? ' · نتیجه: ' + escapeHtml(x.paperResultR) + 'R' : '') : ''}
+            ${x.paperStatus ? '<br>آزمون کاغذی: ' + escapeHtml(({OPEN:'باز',WIN:'سود',LOSS:'ضرر',HISTORY_GAP:'فاصله داده',SKIPPED_GAP:'ورود لغو شد: گپ قیمت'})[x.paperStatus] || x.paperStatus) + (x.paperResultR != null ? ' · نتیجه: ' + escapeHtml(x.paperResultR) + 'R' : '') : ''}
           </small>
         </div>
         <span class="direction ${
@@ -890,7 +890,10 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
         let closed=false;
         for(const bar of future){
           if(trade.paperEntry==null){
-            trade.paperEntry=Number(bar.open);
+            const nextOpen=Number(bar.open), plannedStop=Number(trade.stop), plannedTarget=Number(trade.target);
+            const invalidGap=trade.direction==='BUY'?(nextOpen<=plannedStop||nextOpen>=plannedTarget):(nextOpen>=plannedStop||nextOpen<=plannedTarget);
+            if(invalidGap){trade.paperStatus='SKIPPED_GAP';trade.paperExitTime=bar.datetime;closed=true;break;}
+            trade.paperEntry=nextOpen;
             trade.paperRiskDistance=Math.abs(trade.paperEntry-Number(trade.stop));
             if(!Number.isFinite(trade.paperRiskDistance)||trade.paperRiskDistance<=0){trade.paperStatus='HISTORY_GAP';closed=true;break;}
           }
