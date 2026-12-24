@@ -37,7 +37,7 @@ Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`
 
 ## Important limitations
 
-- Forex/gold quotes are rotated in batches to respect the configured Twelve Data request budget. Gold is prioritized in the first batch. A quote may therefore be marked queued or stale until its next refresh.
+- Forex/gold quote refresh prioritizes XAUUSD, EURUSD, GBPUSD and USDJPY every 15 minutes; four secondary pairs rotate hourly to reserve provider credits for historical candle research. Other pairs may therefore be stale for several hours.
 - Crypto prices are quoted against USDT, not a guaranteed USD conversion. The displayed value can differ from a broker's USD quote.
 - Provider delays, outages, rate limits and regional network restrictions can make prices or candles unavailable. The API isolates a Nobitex catalog failure so forex/gold data can still be returned, and the UI must show unavailable data rather than invent a price.
 - Strategy research compares trend pullback, Donchian breakout and RSI/Bollinger mean-reversion candidates. Parameters are selected on earlier candles and tested on later, non-overlapping walk-forward blocks. The score and historical results are not a probability of profit; small samples, market regime changes and imperfect candle data can still create misleading results.
