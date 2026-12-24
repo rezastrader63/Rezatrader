@@ -271,6 +271,18 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
     }
 
 
+def _selection_score(metrics):
+    """Risk-adjusted training score; never uses a future test block."""
+    if metrics["trades"] < 8:
+        return -1e9
+    return (
+        metrics["net_r"]
+        - 0.65 * metrics["max_drawdown_r"]
+        + 0.35 * min(metrics["profit_factor"], 3.0)
+        + 0.15 * metrics["sharpe_per_trade"]
+    )
+
+
 def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
     """Expanding-window walk-forward: select only on past data, test next block."""
     if len(candles) < min_train + 3*test_window:
@@ -283,16 +295,21 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
         ranked = []
         for config in candidates:
             train = _simulate(candles, 0, train_end, config, cost_bps)
-            # Avoid selecting a strategy that has no meaningful training sample.
-            score = train["net_r"] if train["trades"] >= 5 else -1e9
-            ranked.append((score, train["profit_factor"], train["expectancy_r"], config, train))
+            ranked.append((
+                _selection_score(train),
+                train["profit_factor"],
+                train["expectancy_r"],
+                config,
+                train
+            ))
         ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
-        _, _, _, selected, train_metrics = ranked[0]
+        selected_score, _, _, selected, train_metrics = ranked[0]
         test_metrics = _simulate(candles, train_end, test_end, selected, cost_bps)
         folds.append({
             "train_end_index": train_end,
             "test_end_index": test_end,
             "selected_strategy": selected["family"],
+            "selection_score": round(selected_score, 4) if selected_score > -1e8 else None,
             "parameters": selected,
             "train_metrics": train_metrics,
             "test_metrics": test_metrics
@@ -301,22 +318,54 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
             break
         train_end = test_end
 
-    all_test_trades = []
-    for fold in folds:
-        # Aggregate fold-level performance without reusing training trades.
-        all_test_trades.append(fold["test_metrics"])
-    total_trades = sum(item["trades"] for item in all_test_trades)
-    total_net_r = round(sum(item["net_r"] for item in all_test_trades), 2)
-    total_wins = sum(item["trades"]*item["win_rate"]/100.0 for item in all_test_trades)
-    gross_profit = sum(item.get("gross_profit_r", 0.0) for item in all_test_trades)
-    gross_loss = sum(item.get("gross_loss_r", 0.0) for item in all_test_trades)
+    test_metrics = [fold["test_metrics"] for fold in folds]
+    total_trades = sum(item["trades"] for item in test_metrics)
+    total_net_r = round(sum(item["net_r"] for item in test_metrics), 2)
+    total_wins = sum(item.get("win_count", 0) for item in test_metrics)
+    gross_profit = sum(item.get("gross_profit_r", 0.0) for item in test_metrics)
+    gross_loss = sum(item.get("gross_loss_r", 0.0) for item in test_metrics)
     combined_profit_factor = gross_profit / gross_loss if gross_loss else (99.0 if gross_profit else 0.0)
-    max_fold_drawdown = max((item["max_drawdown_r"] for item in all_test_trades), default=0.0)
+
+    combined_values = [
+        value
+        for item in test_metrics
+        for value in item.get("trade_r_values", [])
+    ]
+    equity = peak = total_drawdown = 0.0
+    for value in combined_values:
+        equity += value
+        peak = max(peak, equity)
+        total_drawdown = max(total_drawdown, peak-equity)
+
+    folds_with_trades = [item for item in test_metrics if item["trades"] > 0]
+    positive_folds = sum(1 for item in folds_with_trades if item["net_r"] > 0)
+    positive_fold_ratio = (
+        positive_folds / len(folds_with_trades) if folds_with_trades else 0.0
+    )
+    family_summary = {}
+    for family in {fold["selected_strategy"] for fold in folds}:
+        family_folds = [
+            fold["test_metrics"] for fold in folds
+            if fold["selected_strategy"] == family
+        ]
+        family_trades = sum(item["trades"] for item in family_folds)
+        family_gross_profit = sum(item.get("gross_profit_r", 0.0) for item in family_folds)
+        family_gross_loss = sum(item.get("gross_loss_r", 0.0) for item in family_folds)
+        family_wins = sum(item.get("win_count", 0) for item in family_folds)
+        family_summary[family] = {
+            "folds": len(family_folds),
+            "trades": family_trades,
+            "win_rate": round(100.0*family_wins/family_trades, 2) if family_trades else 0.0,
+            "net_r": round(sum(item["net_r"] for item in family_folds), 2),
+            "profit_factor": round(family_gross_profit/family_gross_loss, 2) if family_gross_loss else (99.0 if family_gross_profit else 0.0)
+        }
+
     eligible = (
-        total_trades >= 8
+        total_trades >= 20
         and total_net_r > 0
         and combined_profit_factor >= 1.2
-        and max_fold_drawdown <= 5
+        and total_drawdown <= 5
+        and positive_fold_ratio >= 0.60
     )
     return {
         "method": "expanding_window_walk_forward",
@@ -325,15 +374,24 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
         "test_trades": total_trades,
         "test_win_rate": round(100.0*total_wins/total_trades, 2) if total_trades else 0.0,
         "test_net_r": total_net_r,
+        "test_expectancy_r": round(total_net_r/total_trades, 4) if total_trades else 0.0,
         "test_profit_factor": round(combined_profit_factor, 2),
-        "max_fold_drawdown_r": round(max_fold_drawdown, 2),
+        "test_max_drawdown_r": round(total_drawdown, 2),
+        "positive_test_folds": positive_folds,
+        "positive_test_fold_ratio": round(positive_fold_ratio, 3),
+        "family_summary": family_summary,
         "paper_test_eligible": eligible,
+        "eligibility_requirements": {
+            "minimum_out_of_sample_trades": 20,
+            "minimum_profit_factor": 1.2,
+            "maximum_combined_drawdown_r": 5,
+            "minimum_positive_fold_ratio": 0.60
+        },
         "fold_results": folds,
         "cost_bps_round_trip": cost_bps,
         "live_trading_enabled": False,
         "warning": "Research only. Results are not a profit probability. Data is limited by provider history and costs are estimates; verify broker spread, commission, slippage and swap before any paper or live execution."
     }
-
 
 
 def strategy_signal(candles, cost_bps=4.0):
