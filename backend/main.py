@@ -730,7 +730,7 @@ def ai_status():
         "machine_learning_model": False,
         "self_modifying_live_strategy": False,
         "live_trading_enabled": False,
-        "capabilities": ["parameter_selection_on_training_data", "out_of_sample_evaluation"],
+        "capabilities": ["trend_pullback", "donchian_breakout", "rsi_bollinger_mean_reversion", "expanding_window_walk_forward", "quality_filtered_research_signals"],
         "next_requirements": ["rolling_walk_forward", "broker_specific_costs", "paper_trading", "risk_limits", "human_approval"]
     }
 
