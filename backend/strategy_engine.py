@@ -364,6 +364,8 @@ def strategy_signal(candles, cost_bps=4.0):
         "symbol_strategy": selected["family"],
         "parameters": selected,
         "entry_reference": entry if direction != "WAIT" else None,
+        "signal_time": latest.get("datetime"),
+        "risk_distance": risk if direction != "WAIT" else None,
         "stop_loss": stop,
         "take_profit": target,
         "risk_reward": selected["target_r"] if direction != "WAIT" else None,
