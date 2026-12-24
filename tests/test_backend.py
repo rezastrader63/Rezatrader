@@ -25,6 +25,33 @@ class IndicatorTests(unittest.TestCase):
         self.assertAlmostEqual(main.atr(candles, period=2), 3.5)
 
 
+
+    def test_ai_status_keeps_live_trading_disabled(self):
+        result = main.ai_status()
+        self.assertFalse(result["live_trading_enabled"])
+        self.assertFalse(result["machine_learning_model"])
+        self.assertEqual(result["status"], "research_only")
+
+    def test_adaptive_backtest_reports_separate_out_of_sample_metrics(self):
+        candles = []
+        price = 100.0
+        for index in range(260):
+            previous = price
+            price += 0.25 if (index // 18) % 2 == 0 else -0.18
+            candles.append({
+                "datetime": str(index),
+                "open": previous,
+                "high": max(previous, price) + 0.4,
+                "low": min(previous, price) - 0.4,
+                "close": price
+            })
+        with patch.object(main, "get_candles", return_value=candles):
+            result = main.adaptive_backtest("TEST", "15min")
+        self.assertIn("train_metrics", result)
+        self.assertIn("out_of_sample_metrics", result)
+        self.assertFalse(result["live_trading_enabled"])
+        self.assertEqual(result["candles"], 260)
+
 class MarketResilienceTests(unittest.TestCase):
     def test_crypto_provider_failure_does_not_hide_forex_catalog(self):
         cached = {
