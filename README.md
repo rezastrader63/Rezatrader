@@ -8,9 +8,9 @@ A Persian, right-to-left, mobile-first trading research PWA. The application is 
 - API: FastAPI served by Uvicorn from `backend/main.py`.
 - Crypto reference prices: Nobitex USDT markets.
 - Forex and gold reference prices: Twelve Data.
-- Charts and indicators: Twelve Data candle history; EMA20, EMA50, RSI14 and ATR14.
+- Charts and indicators: Twelve Data candle history requested in UTC for intraday intervals; the currently forming candle is excluded from signal calculations.
 - Journal and forward paper-trade outcome tracking: stored locally in the browser/device; closed outcomes are resolved against later candle highs/lows with conservative stop-first handling.
-- Deployment: Netlify for the static frontend; Render for the API.
+- Deployment: static HTTPS frontend hosting is configured separately from this repository; FastAPI API service is hosted on Render. The repository does not contain user account credentials or provider secrets.
 
 ## Required API environment
 
@@ -33,7 +33,7 @@ The frontend default API URL is `https://reza-trader-api.onrender.com`. It can b
 - `GET /api/ai/walk-forward/{symbol}?interval=15min&cost_bps=4`: multi-family expanding-window walk-forward evaluation.
 - `GET /api/ai/signal/{symbol}?interval=15min&cost_bps=4`: latest-closed-candle signal filtered by walk-forward quality gates.
 
-Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`. The API caps requested candle history at 5,000 records, matching Twelve Data's documented per-request maximum. Walk-forward testing needs at least 360 candles for three test blocks and remains constrained by the data provider's plan and historical depth.
+Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`. The API caps requested candle history at 5,000 records, matching Twelve Data's documented per-request maximum. Intraday candle timestamps are normalized to UTC and incomplete current candles are excluded from strategy decisions. Walk-forward testing needs at least 360 candles for three test blocks and remains constrained by the data provider's plan and historical depth.
 
 ## Important limitations
 
