@@ -253,3 +253,53 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
         "live_trading_enabled": False,
         "warning": "Research only. Results are not a profit probability. Data is limited by provider history and costs are estimates; verify broker spread, commission, slippage and swap before any paper or live execution."
     }
+
+
+
+def strategy_signal(candles, cost_bps=4.0):
+    """Return a conservative research-filtered signal for the latest closed candle."""
+    research = walk_forward(candles, cost_bps=cost_bps)
+    if not research["fold_results"]:
+        return {"direction": "WAIT", "reason": "No completed walk-forward fold."}
+    latest = candles[-1]
+    selected = research["fold_results"][-1]["parameters"]
+    direction, volatility = _signal(candles, len(candles)-1, selected)
+    eligible = research["paper_test_eligible"]
+    if not eligible:
+        direction = None
+    if not direction or not volatility:
+        direction = "WAIT"
+    entry = float(latest["close"])
+    risk = selected["stop_atr"] * volatility if volatility else None
+    if direction == "BUY":
+        stop = entry-risk
+        target = entry+selected["target_r"]*risk
+    elif direction == "SELL":
+        stop = entry+risk
+        target = entry-selected["target_r"]*risk
+    else:
+        stop = target = None
+    return {
+        "direction": direction,
+        "symbol_strategy": selected["family"],
+        "parameters": selected,
+        "entry_reference": entry if direction != "WAIT" else None,
+        "stop_loss": stop,
+        "take_profit": target,
+        "risk_reward": selected["target_r"] if direction != "WAIT" else None,
+        "paper_test_eligible": eligible,
+        "walk_forward": {
+            "folds": research["folds"],
+            "test_trades": research["test_trades"],
+            "test_win_rate": research["test_win_rate"],
+            "test_profit_factor": research["test_profit_factor"],
+            "test_net_r": research["test_net_r"],
+            "max_fold_drawdown_r": research["max_fold_drawdown_r"]
+        },
+        "reason": (
+            "Signal from the latest closed candle using the strategy selected before the latest test block."
+            if direction != "WAIT" else
+            "No entry: either the latest candle has no setup or historical walk-forward quality gates were not met."
+        ),
+        "live_trading_enabled": False
+    }
