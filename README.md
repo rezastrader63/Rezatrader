@@ -9,7 +9,7 @@ A Persian, right-to-left, mobile-first trading research PWA. The application is 
 - Crypto reference prices: Nobitex USDT markets.
 - Forex and gold reference prices: Twelve Data.
 - Charts and indicators: Twelve Data candle history; EMA20, EMA50, RSI14 and ATR14.
-- Journal: currently stored locally in the browser/device.
+- Journal and forward paper-trade outcome tracking: stored locally in the browser/device; closed outcomes are resolved against later candle highs/lows with conservative stop-first handling.
 - Deployment: Netlify for the static frontend; Render for the API.
 
 ## Required API environment
@@ -42,7 +42,7 @@ Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`
 - Provider delays, outages, rate limits and regional network restrictions can make prices or candles unavailable. The API isolates a Nobitex catalog failure so forex/gold data can still be returned, and the UI must show unavailable data rather than invent a price.
 - Strategy research compares trend pullback, Donchian breakout and RSI/Bollinger mean-reversion candidates. Parameters are selected on earlier candles and tested on later, non-overlapping walk-forward blocks. The score and historical results are not a probability of profit; small samples, market regime changes and imperfect candle data can still create misleading results.
 - Walk-forward costs are an estimated round-trip basis-point deduction, not a broker-specific spread/commission/slippage/swap model. A positive backtest is not a guarantee or authorization to trade.
-- The journal is local to the current browser/device. Cross-device accounts and cloud journal synchronization are not enabled because a persistent database and authentication service have not yet been provisioned.
+- The journal and paper-trade outcomes are local to the current browser/device. Cross-device accounts and cloud journal synchronization are not enabled because a persistent database and authentication service have not yet been provisioned.
 - Render free instances may sleep and their local filesystem is not a durable database. Do not store user credentials or promise persistent cloud records on the free ephemeral filesystem.
 - No broker connection, automated trading, live order placement or financial execution is present.
 
