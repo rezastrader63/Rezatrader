@@ -130,6 +130,16 @@ class WalkForwardStrategyTests(unittest.TestCase):
         self.assertLessEqual(high_cost["net_r"], low_cost["net_r"])
 
 
+    def test_unclosed_intraday_candle_is_removed(self):
+        from datetime import datetime, timezone
+        from backend.main import closed_candles
+        candles = [
+            {"datetime":"2026-12-24 10:00:00"},
+            {"datetime":"2026-12-24 10:14:00"}
+        ]
+        now = datetime(2026,12,24,10,14,30,tzinfo=timezone.utc)
+        self.assertEqual(len(closed_candles(candles,"15min",now)),1)
+
     def test_stop_gap_uses_worse_open_fill(self):
         from backend.strategy_engine import _resolve_exit
         fill, reason = _resolve_exit("BUY", {"open": 98.0, "high": 101.0, "low": 97.0}, 99.0, 104.0)
