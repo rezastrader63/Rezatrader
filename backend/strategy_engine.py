@@ -165,7 +165,7 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
             "trades": 0, "win_rate": 0.0, "net_r": 0.0,
             "profit_factor": 0.0, "expectancy_r": 0.0,
             "max_drawdown_r": 0.0, "sharpe_per_trade": 0.0,
-            "average_bars_held": 0.0
+            "average_bars_held": 0.0, "gross_profit_r": 0.0, "gross_loss_r": 0.0
         }
     wins = [value for value in values if value > 0]
     losses = [abs(value) for value in values if value < 0]
@@ -185,7 +185,9 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
         "expectancy_r": round(mean, 4),
         "max_drawdown_r": round(drawdown, 2),
         "sharpe_per_trade": round(mean/deviation, 3) if deviation else 0.0,
-        "average_bars_held": round(sum(t["bars_held"] for t in trades)/len(trades), 1)
+        "average_bars_held": round(sum(t["bars_held"] for t in trades)/len(trades), 1),
+        "gross_profit_r": round(sum(wins), 2),
+        "gross_loss_r": round(sum(losses), 2)
     }
 
 
@@ -226,17 +228,15 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
     total_trades = sum(item["trades"] for item in all_test_trades)
     total_net_r = round(sum(item["net_r"] for item in all_test_trades), 2)
     total_wins = sum(item["trades"]*item["win_rate"]/100.0 for item in all_test_trades)
-    total_losses_r = sum(
-        item["net_r"] for item in all_test_trades if item["net_r"] < 0
-    )
-    total_positive_r = sum(
-        item["net_r"] for item in all_test_trades if item["net_r"] > 0
-    )
+    gross_profit = sum(item.get("gross_profit_r", 0.0) for item in all_test_trades)
+    gross_loss = sum(item.get("gross_loss_r", 0.0) for item in all_test_trades)
+    combined_profit_factor = gross_profit / gross_loss if gross_loss else (99.0 if gross_profit else 0.0)
+    max_fold_drawdown = max((item["max_drawdown_r"] for item in all_test_trades), default=0.0)
     eligible = (
         total_trades >= 30
         and total_net_r > 0
-        and total_positive_r > abs(total_losses_r)
-        and sum(item["max_drawdown_r"] for item in all_test_trades) <= 8
+        and combined_profit_factor >= 1.2
+        and max_fold_drawdown <= 5
     )
     return {
         "method": "expanding_window_walk_forward",
@@ -245,6 +245,8 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
         "test_trades": total_trades,
         "test_win_rate": round(100.0*total_wins/total_trades, 2) if total_trades else 0.0,
         "test_net_r": total_net_r,
+        "test_profit_factor": round(combined_profit_factor, 2),
+        "max_fold_drawdown_r": round(max_fold_drawdown, 2),
         "paper_test_eligible": eligible,
         "fold_results": folds,
         "cost_bps_round_trip": cost_bps,
