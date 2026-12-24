@@ -193,8 +193,8 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
 
 def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
     """Expanding-window walk-forward: select only on past data, test next block."""
-    if len(candles) < min_train + 2*30:
-        raise ValueError("At least 240 candles are required for walk-forward testing.")
+    if len(candles) < min_train + 3*test_window:
+        raise ValueError("At least 360 candles are required for three walk-forward test blocks.")
     candidates = _candidates()
     folds = []
     train_end = min_train
@@ -233,7 +233,7 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
     combined_profit_factor = gross_profit / gross_loss if gross_loss else (99.0 if gross_profit else 0.0)
     max_fold_drawdown = max((item["max_drawdown_r"] for item in all_test_trades), default=0.0)
     eligible = (
-        total_trades >= 30
+        total_trades >= 8
         and total_net_r > 0
         and combined_profit_factor >= 1.2
         and max_fold_drawdown <= 5
