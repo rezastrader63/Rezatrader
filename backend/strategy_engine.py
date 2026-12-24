@@ -142,9 +142,17 @@ def _signal(candles, index, config, prepared=None):
         slow = prepared["ema"][config["slow"]][index]
         if fast is None or slow is None:
             return None, None
-        if fast > slow and last > fast and config["rsi_low"] < momentum < config["rsi_high"]:
+        # Require a genuine pullback touch and close back through the fast EMA.
+        bar = candles[index]
+        if (
+            fast > slow and bar["low"] <= fast and last > fast
+            and config["rsi_low"] < momentum < config["rsi_high"]
+        ):
             direction = "BUY"
-        elif fast < slow and last < fast and (100-config["rsi_high"]) < momentum < (100-config["rsi_low"]):
+        elif (
+            fast < slow and bar["high"] >= fast and last < fast
+            and (100-config["rsi_high"]) < momentum < (100-config["rsi_low"])
+        ):
             direction = "SELL"
     elif family == "donchian_breakout":
         lookback = config["lookback"]
@@ -166,6 +174,11 @@ def _signal(candles, index, config, prepared=None):
         lower, upper = prepared["bands"][(20, config["band_dev"])]
         if lower[index] is None:
             return None, None
+        fast = prepared["ema"][20][index]
+        slow = prepared["ema"][50][index]
+        # Mean reversion is disabled when the EMA trend is too strong.
+        if fast is None or slow is None or abs(fast-slow)/volatility > 0.8:
+            return None, volatility
         if momentum <= config["rsi_entry"] and last < lower[index]:
             direction = "BUY"
         elif momentum >= 100-config["rsi_entry"] and last > upper[index]:
