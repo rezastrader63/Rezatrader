@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from backend.strategy_engine import walk_forward, strategy_signal
 
-app = FastAPI(title="Reza Trader API", version="1.6.0")
+app = FastAPI(title="Reza Trader API", version="2.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -496,7 +496,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "1.6.0",
+        "version": "2.0.0",
         "live_orders": False
     }
 
@@ -506,7 +506,7 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "1.6.0",
+        "version": "2.0.0",
         "live_orders": False,
         "providers": {
             "crypto": "nobitex",
