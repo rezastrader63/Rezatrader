@@ -5,7 +5,7 @@ import time
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from backend.strategy_engine import walk_forward
+from backend.strategy_engine import walk_forward, strategy_signal
 
 app = FastAPI(title="Reza Trader API", version="1.6.0")
 
@@ -749,6 +749,19 @@ def ai_walk_forward_endpoint(symbol: str, interval: str = "15min", cost_bps: flo
     history = get_candles(symbol, interval, 500)
     try:
         result = walk_forward(history, cost_bps=cost_bps)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    result.update({"symbol": symbol.upper(), "interval": interval})
+    return result
+
+
+@app.get("/api/ai/signal/{symbol}")
+def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4.0):
+    if cost_bps < 0 or cost_bps > 200:
+        raise HTTPException(status_code=400, detail="cost_bps must be between 0 and 200.")
+    history = get_candles(symbol, interval, 500)
+    try:
+        result = strategy_signal(history, cost_bps=cost_bps)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     result.update({"symbol": symbol.upper(), "interval": interval})
