@@ -141,6 +141,22 @@ class WalkForwardStrategyTests(unittest.TestCase):
                 "trend_pullback", "donchian_breakout", "rsi_bollinger_reversion"
             })
 
+    def test_walk_forward_rejects_too_few_out_of_sample_trades(self):
+        from backend.strategy_engine import walk_forward
+        fake_metrics = {
+            "trades": 4, "win_rate": 75.0, "net_r": 1.0,
+            "profit_factor": 2.0, "expectancy_r": 0.25,
+            "max_drawdown_r": 1.0, "sharpe_per_trade": 0.5,
+            "gross_profit_r": 4.0, "gross_loss_r": 2.0,
+            "win_count": 3, "loss_count": 1,
+            "trade_r_values": [0.5, 0.5, 0.5, -0.5]
+        }
+        with patch("backend.strategy_engine._simulate", return_value=fake_metrics):
+            result = walk_forward(self.sample_candles())
+        self.assertEqual(result["test_trades"], 16)
+        self.assertFalse(result["paper_test_eligible"])
+        self.assertEqual(result["positive_test_folds"], result["folds"])
+
     def test_walk_forward_rejects_short_history(self):
         from backend.strategy_engine import walk_forward
         with self.assertRaises(ValueError):
