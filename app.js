@@ -694,3 +694,96 @@ $('#runAnalysis')?.addEventListener('click', async () => {
   } catch(e) { box.textContent = e.message; if ($('#chartStatus')) $('#chartStatus').textContent = 'دریافت نمودار/تحلیل ناموفق بود.'; }
 });
 // ژورنال در این نسخه به‌صورت محلی روی دستگاه نگهداری می‌شود.
+
+
+// اسکن چندنمادی کنترل‌شده؛ بدون سفارش‌گذاری و بدون اجرای خودکار
+let scannerResults = [];
+let scannerBusy = false;
+const scannerSupported = new Set([
+  'XAUUSD','EURUSD','GBPUSD','USDJPY','AUDUSD','USDCAD','USDCHF','NZDUSD',
+  'EURGBP','EURJPY','EURCHF','EURAUD','EURCAD','EURNZD','GBPJPY','GBPCHF',
+  'GBPAUD','GBPCAD','GBPNZD','AUDJPY','AUDCAD','AUDCHF','AUDNZD',
+  'CADJPY','CHFJPY','NZDJPY','NZDCAD','NZDCHF',
+  'BTCUSD','ETHUSD','BNBUSD','SOLUSD','XRPUSD','DOGEUSD','LTCUSD','TONUSD'
+]);
+const scannerDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
+const priceText = value => value == null ? '—' : Number(value).toLocaleString('en-US',{maximumFractionDigits:8});
+function renderScannerResults(){
+  const target=$('#scannerResults');
+  if(!target) return;
+  if(!scannerResults.length){
+    target.innerHTML='<div class="empty-state">نتیجه‌ای برای نمایش وجود ندارد.</div>';
+    return;
+  }
+  target.innerHTML=scannerResults.map((r,i)=>{
+    const label=r.direction==='BUY'?'خرید':r.direction==='SELL'?'فروش':r.error?'خطا':'انتظار';
+    const cls=r.direction==='BUY'?'buy':r.direction==='SELL'?'sell':'wait';
+    return '<article class="scanner-result"><div class="scanner-result-head"><b>'+escapeHtml(r.symbol)+'</b><span class="direction '+cls+'">'+label+'</span></div>'+
+      (r.error?'<p>'+escapeHtml(r.error)+'</p>':
+      '<div class="scanner-stats"><span>امتیاز <b>'+fa(r.score)+'/100</b></span><span>قیمت <b>'+priceText(r.last_price)+'</b></span><span>RSI <b>'+priceText(r.rsi14)+'</b></span></div>'+
+      '<p>'+escapeHtml(r.reason||'')+'</p>'+
+      (r.direction==='WAIT'?'<small>شرایط الگوریتم برای ورود کافی نیست.</small>':'<div class="scanner-levels"><span>ورود <b>'+priceText(r.entry)+'</b></span><span>حد ضرر <b>'+priceText(r.stop_loss)+'</b></span><span>حد سود <b>'+priceText(r.take_profit)+'</b></span></div>'))+
+      '</article>';
+  }).join('');
+  const save=$('#saveScannerSignals');
+  if(save) save.disabled=!scannerResults.some(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL'));
+}
+$('#runScanner')?.addEventListener('click',async()=>{
+  if(scannerBusy)return;
+  const progress=$('#scannerProgress');
+  const button=$('#runScanner');
+  const interval=$('#scannerInterval')?.value||'15min';
+  const symbols=[...new Set(watch)].filter(s=>scannerSupported.has(s)).slice(0,4);
+  if(!symbols.length){
+    toast('واچ‌لیست نماد پشتیبانی‌شده‌ای برای تحلیل ندارد');
+    return;
+  }
+  scannerBusy=true;
+  button.disabled=true;
+  button.textContent='اسکن در حال اجرا…';
+  scannerResults=[];
+  renderScannerResults();
+  for(let i=0;i<symbols.length;i++){
+    const symbol=symbols[i];
+    if(progress)progress.textContent='در حال تحلیل '+symbol+' · '+fa(i+1)+' از '+fa(symbols.length)+' · لطفاً صفحه را باز نگه دار.';
+    try{
+      const data=await api('/api/analysis/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval));
+      scannerResults.push({...data,symbol,interval,error:null});
+    }catch(error){
+      scannerResults.push({symbol,interval,error:error.message});
+    }
+    renderScannerResults();
+    if(i<symbols.length-1) await scannerDelay(8000);
+  }
+  const actionable=scannerResults.filter(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL')).length;
+  if(progress)progress.textContent='اسکن تمام شد · '+fa(scannerResults.length)+' نماد بررسی شد · '+fa(actionable)+' نتیجه خرید/فروش · '+new Date().toLocaleTimeString('fa-IR');
+  scannerBusy=false;
+  button.disabled=false;
+  button.textContent='اسکن دوباره';
+});
+$('#saveScannerSignals')?.addEventListener('click',()=>{
+  const actionable=scannerResults.filter(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL'));
+  if(!actionable.length){toast('سیگنال خرید یا فروش معتبری برای ذخیره نیست');return;}
+  const existing=new Set(journal.map(x=>x.scannerKey).filter(Boolean));
+  let added=0;
+  actionable.forEach(r=>{
+    const key=[r.symbol,r.interval,r.direction,String(r.last_price)].join('|');
+    if(existing.has(key))return;
+    journal.unshift({
+      localId:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),
+      scannerKey:key,
+      symbol:r.symbol,
+      timeframe:r.interval,
+      direction:r.direction,
+      entry:r.entry==null?'':String(r.entry),
+      stop:r.stop_loss==null?'':String(r.stop_loss),
+      target:r.take_profit==null?'':String(r.take_profit),
+      reason:'اسکن الگوریتمی · امتیاز '+r.score+'/100 · '+(r.reason||''),
+      time:new Date().toLocaleString('fa-IR')
+    });
+    added++;
+  });
+  write('journal',journal);
+  renderJournal();
+  toast(added?fa(added)+' تحلیل به ژورنال اضافه شد':'این نتایج قبلاً ذخیره شده‌اند');
+});
