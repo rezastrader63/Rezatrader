@@ -1027,11 +1027,11 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
           }
           if(status){
             const gross=trade.direction==='BUY'?exit-entry:entry-exit;
-            trade.paperStatus=status;
             trade.paperExit=exit;
             trade.paperExitTime=bar.datetime;
             const cost=entry*(Number(trade.costBps||0)/10000);
             trade.paperResultR=Number(((gross-cost)/Number(trade.paperRiskDistance)).toFixed(3));
+            trade.paperStatus=trade.paperResultR>0?'WIN':'LOSS';
             trade.paperExitReason='STOP_OR_TARGET';
             closed=true;updated++;break;
           }
