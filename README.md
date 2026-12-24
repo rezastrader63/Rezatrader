@@ -28,15 +28,19 @@ The frontend default API URL is `https://reza-trader-api.onrender.com`. It can b
 - `GET /api/candles?symbol=XAUUSD&interval=15min&outputsize=100`: OHLC candles.
 - `GET /api/analyze?symbol=XAUUSD&interval=15min`: technical analysis.
 - `GET /api/analysis/{symbol}?interval=15min`: compatibility alias.
+- `GET /api/ai/status`: research engine status and execution safety flags.
+- `GET /api/ai/backtest/{symbol}?interval=15min&cost_bps=2`: legacy single-split research test.
+- `GET /api/ai/walk-forward/{symbol}?interval=15min&cost_bps=4`: multi-family expanding-window walk-forward evaluation.
 
-Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`. The API caps requested candle history at 150 records.
+Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`. The API caps requested candle history at 500 records. Walk-forward testing needs at least 240 candles and remains constrained by the data provider's plan and historical depth.
 
 ## Important limitations
 
 - Forex/gold quotes are rotated in batches to respect the configured Twelve Data request budget. Gold is prioritized in the first batch. A quote may therefore be marked queued or stale until its next refresh.
 - Crypto prices are quoted against USDT, not a guaranteed USD conversion. The displayed value can differ from a broker's USD quote.
 - Provider delays, outages, rate limits and regional network restrictions can make prices or candles unavailable. The API isolates a Nobitex catalog failure so forex/gold data can still be returned, and the UI must show unavailable data rather than invent a price.
-- The technical signal score is a rule-based indicator score, not a statistically validated probability of profit. Backtesting and forward testing are required before relying on it.
+- Strategy research compares trend pullback, Donchian breakout and RSI/Bollinger mean-reversion candidates. Parameters are selected on earlier candles and tested on later, non-overlapping walk-forward blocks. The score and historical results are not a probability of profit; small samples, market regime changes and imperfect candle data can still create misleading results.
+- Walk-forward costs are an estimated round-trip basis-point deduction, not a broker-specific spread/commission/slippage/swap model. A positive backtest is not a guarantee or authorization to trade.
 - The journal is local to the current browser/device. Cross-device accounts and cloud journal synchronization are not enabled because a persistent database and authentication service have not yet been provisioned.
 - Render free instances may sleep and their local filesystem is not a durable database. Do not store user credentials or promise persistent cloud records on the free ephemeral filesystem.
 - No broker connection, automated trading, live order placement or financial execution is present.
