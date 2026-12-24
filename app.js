@@ -801,6 +801,7 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
       time:new Date().toLocaleString('fa-IR'),
       signalTime:r.signal_time,
       riskDistance:r.risk_distance,
+      costBps:4,
       strategy:r.symbol_strategy,
       paperStatus:'OPEN',
       paperResultR:null
@@ -888,7 +889,12 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
         const future=candles.filter(c=>String(c.datetime)>String(trade.signalTime));
         let closed=false;
         for(const bar of future){
-          const entry=Number(trade.entry),stop=Number(trade.stop),target=Number(trade.target);
+          if(trade.paperEntry==null){
+            trade.paperEntry=Number(bar.open);
+            trade.paperRiskDistance=Math.abs(trade.paperEntry-Number(trade.stop));
+            if(!Number.isFinite(trade.paperRiskDistance)||trade.paperRiskDistance<=0){trade.paperStatus='HISTORY_GAP';closed=true;break;}
+          }
+          const entry=Number(trade.paperEntry),stop=Number(trade.stop),target=Number(trade.target);
           let exit=null,status=null;
           if(trade.direction==='BUY'){
             if(bar.open<=stop){exit=Number(bar.open);status='LOSS';}
@@ -906,16 +912,20 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
             trade.paperStatus=status;
             trade.paperExit=exit;
             trade.paperExitTime=bar.datetime;
-            trade.paperResultR=Number((gross/Number(trade.riskDistance)).toFixed(3));
+            const cost=entry*(Number(trade.costBps||0)/10000);
+            trade.paperResultR=Number(((gross-cost)/Number(trade.paperRiskDistance)).toFixed(3));
             closed=true;updated++;break;
           }
         }
         if(!closed&&future.length){
           const last=future[future.length-1];
           const mark=Number(last.close);
-          const gross=trade.direction==='BUY'?mark-Number(trade.entry):Number(trade.entry)-mark;
+          const paperEntry=Number(trade.paperEntry??trade.entry);
+          const riskUnit=Number(trade.paperRiskDistance??trade.riskDistance);
+          const gross=trade.direction==='BUY'?mark-paperEntry:paperEntry-mark;
+          const cost=paperEntry*(Number(trade.costBps||0)/10000);
           trade.paperLastPrice=mark;
-          trade.paperUnrealizedR=Number((gross/Number(trade.riskDistance)).toFixed(3));
+          trade.paperUnrealizedR=Number(((gross-cost)/riskUnit).toFixed(3));
           trade.paperLastCheckedAt=new Date().toISOString();
         }
       });
