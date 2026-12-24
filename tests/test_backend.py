@@ -130,6 +130,17 @@ class WalkForwardStrategyTests(unittest.TestCase):
         self.assertLessEqual(high_cost["net_r"], low_cost["net_r"])
 
 
+    def test_precomputed_indicators_match_reference_calculations(self):
+        from backend.strategy_engine import _candidates, _prepare
+        candles = self.sample_candles()
+        config = _candidates()[0]
+        prepared = _prepare(candles, config)
+        index = 300
+        closes = [bar["close"] for bar in candles[:index+1]]
+        self.assertAlmostEqual(prepared["ema"][20][index], main.ema(closes, 20), places=8)
+        self.assertAlmostEqual(prepared["rsi"][index], main.rsi(closes), places=8)
+        self.assertAlmostEqual(prepared["atr"][index], main.atr(candles[:index+1]), places=8)
+
     def test_strategy_signal_never_enables_live_orders(self):
         from backend.strategy_engine import strategy_signal
         result = strategy_signal(self.sample_candles())
