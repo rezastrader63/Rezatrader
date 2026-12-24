@@ -1,0 +1,253 @@
+"""Research-only multi-strategy walk-forward engine.
+
+Signals use closed candles only; entries occur at the next candle open.
+No broker integration or order execution exists in this module.
+"""
+from math import sqrt, isfinite
+
+
+def _ema(values, period):
+    if len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1.0)
+    value = sum(values[:period]) / period
+    for item in values[period:]:
+        value = alpha * item + (1.0 - alpha) * value
+    return value
+
+
+def _rsi(values, period=14):
+    if len(values) <= period:
+        return None
+    changes = [values[i] - values[i - 1] for i in range(1, len(values))]
+    window = changes[-period:]
+    gains = sum(max(x, 0.0) for x in window) / period
+    losses = sum(max(-x, 0.0) for x in window) / period
+    if losses == 0:
+        return 50.0 if gains == 0 else 100.0
+    return 100.0 - 100.0 / (1.0 + gains / losses)
+
+
+def _atr(candles, period=14):
+    if len(candles) <= period:
+        return None
+    ranges = []
+    for i in range(1, len(candles)):
+        bar = candles[i]
+        prev_close = candles[i - 1]["close"]
+        ranges.append(max(
+            bar["high"] - bar["low"],
+            abs(bar["high"] - prev_close),
+            abs(bar["low"] - prev_close)
+        ))
+    return sum(ranges[-period:]) / period
+
+
+def _bollinger(values, period=20, deviations=2.0):
+    window = values[-period:]
+    if len(window) < period:
+        return None, None
+    mean = sum(window) / period
+    variance = sum((x - mean) ** 2 for x in window) / period
+    width = deviations * sqrt(variance)
+    return mean - width, mean + width
+
+
+def _candidates():
+    return [
+        {"family": "trend_pullback", "fast": 8, "slow": 34, "rsi_low": 48, "rsi_high": 68, "stop_atr": 1.5, "target_r": 2.0},
+        {"family": "trend_pullback", "fast": 12, "slow": 48, "rsi_low": 50, "rsi_high": 70, "stop_atr": 1.5, "target_r": 2.0},
+        {"family": "trend_pullback", "fast": 20, "slow": 50, "rsi_low": 48, "rsi_high": 66, "stop_atr": 1.6, "target_r": 2.0},
+        {"family": "donchian_breakout", "lookback": 20, "trend_filter": True, "stop_atr": 1.5, "target_r": 2.2},
+        {"family": "donchian_breakout", "lookback": 30, "trend_filter": False, "stop_atr": 1.7, "target_r": 2.0},
+        {"family": "donchian_breakout", "lookback": 40, "trend_filter": True, "stop_atr": 1.6, "target_r": 2.4},
+        {"family": "rsi_bollinger_reversion", "rsi_entry": 25, "band_dev": 2.0, "stop_atr": 1.3, "target_r": 1.6},
+        {"family": "rsi_bollinger_reversion", "rsi_entry": 30, "band_dev": 2.2, "stop_atr": 1.4, "target_r": 1.7},
+        {"family": "rsi_bollinger_reversion", "rsi_entry": 28, "band_dev": 1.8, "stop_atr": 1.5, "target_r": 1.8},
+    ]
+
+
+def _signal(candles, index, config):
+    history = candles[:index + 1]
+    closes = [bar["close"] for bar in history]
+    last = closes[-1]
+    momentum = _rsi(closes)
+    volatility = _atr(history)
+    if momentum is None or volatility is None or volatility <= 0:
+        return None, None
+
+    family = config["family"]
+    direction = None
+    if family == "trend_pullback":
+        fast = _ema(closes, config["fast"])
+        slow = _ema(closes, config["slow"])
+        if fast is None or slow is None:
+            return None, None
+        if fast > slow and last > fast and config["rsi_low"] < momentum < config["rsi_high"]:
+            direction = "BUY"
+        elif fast < slow and last < fast and (100-config["rsi_high"]) < momentum < (100-config["rsi_low"]):
+            direction = "SELL"
+    elif family == "donchian_breakout":
+        lookback = config["lookback"]
+        if index < lookback + 1:
+            return None, None
+        prior = candles[index-lookback:index]
+        upper = max(bar["high"] for bar in prior)
+        lower = min(bar["low"] for bar in prior)
+        if last > upper:
+            direction = "BUY"
+        elif last < lower:
+            direction = "SELL"
+        if direction and config["trend_filter"]:
+            fast = _ema(closes, 20)
+            slow = _ema(closes, 50)
+            if fast is None or slow is None or (direction == "BUY" and fast <= slow) or (direction == "SELL" and fast >= slow):
+                direction = None
+    elif family == "rsi_bollinger_reversion":
+        lower, upper = _bollinger(closes, 20, config["band_dev"])
+        if lower is None:
+            return None, None
+        if momentum <= config["rsi_entry"] and last < lower:
+            direction = "BUY"
+        elif momentum >= 100-config["rsi_entry"] and last > upper:
+            direction = "SELL"
+
+    return direction, volatility
+
+
+def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
+    """Simulate [start, end); next-open entries; conservative stop-first fills."""
+    trades = []
+    index = max(start, 55)
+    end = min(end, len(candles))
+    while index + 1 < end:
+        direction, volatility = _signal(candles, index, config)
+        if not direction or not volatility or not isfinite(volatility):
+            index += 1
+            continue
+        entry_index = index + 1
+        entry = candles[entry_index]["open"]
+        risk = config["stop_atr"] * volatility
+        if entry <= 0 or risk <= 0:
+            index += 1
+            continue
+        target_distance = config["target_r"] * risk
+        stop = entry - risk if direction == "BUY" else entry + risk
+        target = entry + target_distance if direction == "BUY" else entry - target_distance
+        last_exit = min(entry_index + max_hold, end - 1)
+        exit_price = candles[last_exit]["close"]
+        exit_index = last_exit
+        reason = "time"
+        for j in range(entry_index, last_exit + 1):
+            bar = candles[j]
+            hit_stop = bar["low"] <= stop if direction == "BUY" else bar["high"] >= stop
+            hit_target = bar["high"] >= target if direction == "BUY" else bar["low"] <= target
+            if hit_stop:
+                exit_price, exit_index, reason = stop, j, "stop"
+                break
+            if hit_target:
+                exit_price, exit_index, reason = target, j, "target"
+                break
+        gross = exit_price - entry if direction == "BUY" else entry - exit_price
+        # cost_bps is the estimated total round-trip cost as bps of notional.
+        cost = entry * cost_bps / 10000.0
+        result_r = (gross - cost) / risk
+        trades.append({
+            "r": round(result_r, 6), "direction": direction,
+            "entry_index": entry_index, "exit_index": exit_index,
+            "exit_reason": reason, "bars_held": exit_index-entry_index+1
+        })
+        index = exit_index + 1
+
+    values = [trade["r"] for trade in trades]
+    if not values:
+        return {
+            "trades": 0, "win_rate": 0.0, "net_r": 0.0,
+            "profit_factor": 0.0, "expectancy_r": 0.0,
+            "max_drawdown_r": 0.0, "sharpe_per_trade": 0.0,
+            "average_bars_held": 0.0
+        }
+    wins = [value for value in values if value > 0]
+    losses = [abs(value) for value in values if value < 0]
+    equity = peak = drawdown = 0.0
+    for value in values:
+        equity += value
+        peak = max(peak, equity)
+        drawdown = max(drawdown, peak-equity)
+    mean = sum(values) / len(values)
+    variance = sum((value-mean)**2 for value in values) / len(values)
+    deviation = sqrt(variance)
+    return {
+        "trades": len(values),
+        "win_rate": round(100.0*len(wins)/len(values), 2),
+        "net_r": round(sum(values), 2),
+        "profit_factor": round(sum(wins)/sum(losses), 2) if losses else (99.0 if wins else 0.0),
+        "expectancy_r": round(mean, 4),
+        "max_drawdown_r": round(drawdown, 2),
+        "sharpe_per_trade": round(mean/deviation, 3) if deviation else 0.0,
+        "average_bars_held": round(sum(t["bars_held"] for t in trades)/len(trades), 1)
+    }
+
+
+def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
+    """Expanding-window walk-forward: select only on past data, test next block."""
+    if len(candles) < min_train + 2*30:
+        raise ValueError("At least 240 candles are required for walk-forward testing.")
+    candidates = _candidates()
+    folds = []
+    train_end = min_train
+    while train_end + 30 <= len(candles):
+        test_end = min(train_end + test_window, len(candles))
+        ranked = []
+        for config in candidates:
+            train = _simulate(candles, 0, train_end, config, cost_bps)
+            # Avoid selecting a strategy that has no meaningful training sample.
+            score = train["net_r"] if train["trades"] >= 5 else -1e9
+            ranked.append((score, train["profit_factor"], train["expectancy_r"], config, train))
+        ranked.sort(key=lambda item: (item[0], item[1], item[2]), reverse=True)
+        _, _, _, selected, train_metrics = ranked[0]
+        test_metrics = _simulate(candles, train_end, test_end, selected, cost_bps)
+        folds.append({
+            "train_end_index": train_end,
+            "test_end_index": test_end,
+            "selected_strategy": selected["family"],
+            "parameters": selected,
+            "train_metrics": train_metrics,
+            "test_metrics": test_metrics
+        })
+        if test_end == len(candles):
+            break
+        train_end = test_end
+
+    all_test_trades = []
+    for fold in folds:
+        # Aggregate fold-level performance without reusing training trades.
+        all_test_trades.append(fold["test_metrics"])
+    total_trades = sum(item["trades"] for item in all_test_trades)
+    total_net_r = round(sum(item["net_r"] for item in all_test_trades), 2)
+    total_wins = sum(item["trades"]*item["win_rate"]/100.0 for item in all_test_trades)
+    total_losses_r = sum(
+        item["net_r"] for item in all_test_trades if item["net_r"] < 0
+    )
+    total_positive_r = sum(
+        item["net_r"] for item in all_test_trades if item["net_r"] > 0
+    )
+    eligible = (
+        total_trades >= 30
+        and total_net_r > 0
+        and total_positive_r > abs(total_losses_r)
+        and sum(item["max_drawdown_r"] for item in all_test_trades) <= 8
+    )
+    return {
+        "method": "expanding_window_walk_forward",
+        "candles": len(candles),
+        "folds": len(folds),
+        "test_trades": total_trades,
+        "test_win_rate": round(100.0*total_wins/total_trades, 2) if total_trades else 0.0,
+        "test_net_r": total_net_r,
+        "paper_test_eligible": eligible,
+        "fold_results": folds,
+        "cost_bps_round_trip": cost_bps,
+        "live_trading_enabled": False,
+        "warning": "Research only. Results are not a profit probability. Data is limited by provider history and costs are estimates; verify broker spread, commission, slippage and swap before any paper or live execution."
+    }
