@@ -9,7 +9,7 @@ A Persian, right-to-left, mobile-first trading research PWA. The application is 
 - Crypto reference prices: Nobitex USDT markets.
 - Forex and gold reference prices: Twelve Data.
 - Charts and indicators: Twelve Data candle history requested in UTC for intraday intervals; the currently forming candle is excluded from signal calculations.
-- Journal and forward paper-trade outcome tracking: stored locally in the browser/device; closed outcomes are resolved against later candle highs/lows with conservative stop-first handling.
+- Journal and forward paper-trade outcome tracking: stored locally in the browser/device; closed outcomes are resolved against later candle highs/lows with conservative stop-first handling. JSON backup/restore and CSV export are available for manual transfer between devices.
 - Deployment: static HTTPS frontend hosting is configured separately from this repository; FastAPI API service is hosted on Render. The repository does not contain user account credentials or provider secrets.
 
 ## Required API environment
