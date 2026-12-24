@@ -887,8 +887,9 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
           return;
         }
         const future=candles.filter(c=>String(c.datetime)>String(trade.signalTime));
-        let closed=false;
+        let closed=false,barsProcessed=0;
         for(const bar of future){
+          barsProcessed++;
           if(trade.paperEntry==null){
             const nextOpen=Number(bar.open), plannedStop=Number(trade.stop), plannedTarget=Number(trade.target);
             const invalidGap=trade.direction==='BUY'?(nextOpen<=plannedStop||nextOpen>=plannedTarget):(nextOpen>=plannedStop||nextOpen<=plannedTarget);
@@ -917,6 +918,18 @@ $('#updatePaperTrades')?.addEventListener('click',async()=>{
             trade.paperExitTime=bar.datetime;
             const cost=entry*(Number(trade.costBps||0)/10000);
             trade.paperResultR=Number(((gross-cost)/Number(trade.paperRiskDistance)).toFixed(3));
+            trade.paperExitReason='STOP_OR_TARGET';
+            closed=true;updated++;break;
+          }
+          if(barsProcessed>=24){
+            const exit=Number(bar.close);
+            const gross=trade.direction==='BUY'?exit-Number(trade.paperEntry):Number(trade.paperEntry)-exit;
+            const cost=Number(trade.paperEntry)*(Number(trade.costBps||0)/10000);
+            trade.paperResultR=Number(((gross-cost)/Number(trade.paperRiskDistance)).toFixed(3));
+            trade.paperStatus=trade.paperResultR>0?'WIN':'LOSS';
+            trade.paperExit=exit;
+            trade.paperExitTime=bar.datetime;
+            trade.paperExitReason='TIME';
             closed=true;updated++;break;
           }
         }
