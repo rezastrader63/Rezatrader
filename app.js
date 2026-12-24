@@ -70,6 +70,7 @@ function renderJournal() {
             ${x.stop ? ' · SL: ' + escapeHtml(x.stop) : ''}
             ${x.target ? ' · TP: ' + escapeHtml(x.target) : ''}
             <br>${escapeHtml(x.reason || 'بدون توضیح')}
+            ${x.paperStatus ? '<br>آزمون کاغذی: ' + escapeHtml(({OPEN:'باز',WIN:'سود',LOSS:'ضرر',HISTORY_GAP:'فاصله داده'})[x.paperStatus] || x.paperStatus) + (x.paperResultR != null ? ' · نتیجه: ' + escapeHtml(x.paperResultR) + 'R' : '') : ''}
           </small>
         </div>
         <span class="direction ${
@@ -103,6 +104,18 @@ function renderJournal() {
     $('#sellTotal').textContent = fa(
       journal.filter(x => x.direction === 'SELL').length
     );
+  }
+  const closedPaper = journal.filter(x => x.paperStatus === 'WIN' || x.paperStatus === 'LOSS');
+  const paperWins = closedPaper.filter(x => x.paperStatus === 'WIN').length;
+  const paperLosses = closedPaper.filter(x => x.paperStatus === 'LOSS').length;
+  const paperNet = closedPaper.reduce((sum,x) => sum + Number(x.paperResultR || 0), 0);
+  const grossWin = closedPaper.reduce((sum,x) => sum + Math.max(0,Number(x.paperResultR || 0)), 0);
+  const grossLoss = closedPaper.reduce((sum,x) => sum + Math.max(0,-Number(x.paperResultR || 0)), 0);
+  const paperSummary = $('#paperSummary');
+  if (paperSummary) {
+    const rate = closedPaper.length ? 100*paperWins/closedPaper.length : 0;
+    const pf = grossLoss ? grossWin/grossLoss : (grossWin ? 99 : 0);
+    paperSummary.innerHTML = '<b>آزمون کاغذی</b><p>بسته‌شده: '+fa(closedPaper.length)+' · وین‌ریت: '+fa(rate.toFixed(1))+'٪ · خالص: '+fa(paperNet.toFixed(2))+'R · PF: '+fa(pf.toFixed(2))+' · باز: '+fa(journal.filter(x=>x.paperStatus==='OPEN').length)+'</p>';
   }
 }
 
@@ -785,7 +798,12 @@ $('#saveScannerSignals')?.addEventListener('click',()=>{
       stop:r.stop_loss==null?'':String(r.stop_loss),
       target:r.take_profit==null?'':String(r.take_profit),
       reason:'اسکن چنداستراتژی · '+(r.symbol_strategy||'')+' · وین‌ریت آزمون '+(r.walk_forward?.test_win_rate??'—')+'٪ · PF '+(r.walk_forward?.test_profit_factor??'—')+' · '+(r.reason||''),
-      time:new Date().toLocaleString('fa-IR')
+      time:new Date().toLocaleString('fa-IR'),
+      signalTime:r.signal_time,
+      riskDistance:r.risk_distance,
+      strategy:r.symbol_strategy,
+      paperStatus:'OPEN',
+      paperResultR:null
     });
     added++;
   });
@@ -838,5 +856,72 @@ $('#runAiBacktest')?.addEventListener('click',async()=>{
   }finally{
     button.disabled=false;
     button.textContent='اجرای دوباره Walk-forward';
+  }
+});
+
+
+$('#updatePaperTrades')?.addEventListener('click',async()=>{
+  const button=$('#updatePaperTrades');
+  if(button.disabled)return;
+  const openTrades=journal.filter(x=>x.paperStatus==='OPEN'&&x.signalTime&&x.entry&&x.stop&&x.target&&x.riskDistance);
+  if(!openTrades.length){toast('معامله آزمایشی بازی برای بررسی وجود ندارد');return;}
+  button.disabled=true;
+  button.textContent='در حال بررسی نتایج…';
+  let updated=0;
+  try{
+    const groups=new Map();
+    openTrades.forEach(trade=>{
+      const key=trade.symbol+'|'+trade.timeframe;
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(trade);
+    });
+    for(const [key,trades] of groups){
+      const [symbol,interval]=key.split('|');
+      const data=await api('/api/candles?symbol='+encodeURIComponent(symbol)+'&interval='+encodeURIComponent(interval)+'&outputsize=5000');
+      const candles=data.candles||[];
+      trades.forEach(trade=>{
+        const future=candles.filter(c=>String(c.datetime)>String(trade.signalTime));
+        let closed=false;
+        for(const bar of future){
+          const entry=Number(trade.entry),stop=Number(trade.stop),target=Number(trade.target);
+          let exit=null,status=null;
+          if(trade.direction==='BUY'){
+            if(bar.open<=stop){exit=Number(bar.open);status='LOSS';}
+            else if(bar.open>=target){exit=target;status='WIN';}
+            else if(bar.low<=stop){exit=stop;status='LOSS';}
+            else if(bar.high>=target){exit=target;status='WIN';}
+          }else if(trade.direction==='SELL'){
+            if(bar.open>=stop){exit=Number(bar.open);status='LOSS';}
+            else if(bar.open<=target){exit=target;status='WIN';}
+            else if(bar.high>=stop){exit=stop;status='LOSS';}
+            else if(bar.low<=target){exit=target;status='WIN';}
+          }
+          if(status){
+            const gross=trade.direction==='BUY'?exit-entry:entry-exit;
+            trade.paperStatus=status;
+            trade.paperExit=exit;
+            trade.paperExitTime=bar.datetime;
+            trade.paperResultR=Number((gross/Number(trade.riskDistance)).toFixed(3));
+            closed=true;updated++;break;
+          }
+        }
+        if(!closed&&future.length){
+          const last=future[future.length-1];
+          const mark=Number(last.close);
+          const gross=trade.direction==='BUY'?mark-Number(trade.entry):Number(trade.entry)-mark;
+          trade.paperLastPrice=mark;
+          trade.paperUnrealizedR=Number((gross/Number(trade.riskDistance)).toFixed(3));
+          trade.paperLastCheckedAt=new Date().toISOString();
+        }
+      });
+    }
+    write('journal',journal);
+    renderJournal();
+    toast(updated?fa(updated)+' معامله آزمایشی بسته شد':'نتیجه جدیدی برای بستن معامله پیدا نشد');
+  }catch(error){
+    toast('به‌روزرسانی آزمون کاغذی ناموفق بود: '+error.message);
+  }finally{
+    button.disabled=false;
+    button.textContent='به‌روزرسانی دوباره نتایج آزمایشی';
   }
 });
