@@ -248,10 +248,10 @@ $('#calcRisk')?.addEventListener('click', calc);
 
 $('#exportCsv')?.addEventListener('click', () => {
   const rows = [
-    ['symbol', 'timeframe', 'direction', 'entry', 'stop', 'target', 'time', 'reason'],
+    ['symbol', 'timeframe', 'direction', 'entry_reference', 'paper_entry', 'stop', 'target', 'paper_status', 'paper_exit', 'paper_result_R', 'strategy', 'time', 'reason'],
     ...journal.map(x => [
       x.symbol, x.timeframe, x.direction,
-      x.entry, x.stop, x.target, x.time, x.reason
+      x.entry, x.paperEntry, x.stop, x.target, x.paperStatus, x.paperExit, x.paperResultR, x.strategy, x.time, x.reason
     ])
   ];
 
