@@ -198,6 +198,38 @@ class WalkForwardStrategyTests(unittest.TestCase):
         self.assertAlmostEqual(prepared["rsi"][index], main.rsi(closes), places=8)
         self.assertAlmostEqual(prepared["atr"][index], main.atr(candles[:index+1]), places=8)
 
+    def test_trend_pullback_requires_touch_and_reclaim_of_fast_ema(self):
+        from backend.strategy_engine import _candidates, _signal
+        config = _candidates()[0]
+        candles = [{"open":100.0,"high":102.0,"low":99.0,"close":101.0} for _ in range(70)]
+        prepared = {
+            "closes":[101.0]*70,
+            "ema":{8:[100.0]*70,34:[99.0]*70},
+            "rsi":[55.0]*70,
+            "atr":[1.0]*70,
+            "bands":{}
+        }
+        direction, _ = _signal(candles,69,config,prepared)
+        self.assertEqual(direction,"BUY")
+        candles[69]["low"] = 100.5
+        direction, _ = _signal(candles,69,config,prepared)
+        self.assertIsNone(direction)
+
+    def test_mean_reversion_is_blocked_in_strong_trend_regime(self):
+        from backend.strategy_engine import _candidates, _signal
+        config = next(c for c in _candidates() if c["family"]=="rsi_bollinger_reversion")
+        candles = [{"open":90.0,"high":91.0,"low":88.0,"close":89.0} for _ in range(70)]
+        prepared = {
+            "closes":[89.0]*70,
+            "ema":{20:[105.0]*70,50:[100.0]*70},
+            "rsi":[20.0]*70,
+            "atr":[1.0]*70,
+            "bands":{(20,config["band_dev"]):([90.0]*70,[110.0]*70)}
+        }
+        direction, volatility = _signal(candles,69,config,prepared)
+        self.assertIsNone(direction)
+        self.assertEqual(volatility,1.0)
+
     def test_strategy_signal_never_enables_live_orders(self):
         from backend.strategy_engine import strategy_signal
         result = strategy_signal(self.sample_candles())
