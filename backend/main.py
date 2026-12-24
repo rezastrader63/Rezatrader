@@ -686,7 +686,7 @@ def _evaluate_candidate(candles, start, end, fast, slow, rsi_low, rsi_high, cost
 
 
 def adaptive_backtest(symbol, interval="15min", cost_bps=2.0):
-    candles = get_candles(symbol, interval, 5000)
+    candles = get_candles(symbol, interval, 500)
     if len(candles) < 140:
         raise HTTPException(status_code=422, detail="At least 140 historical candles are required.")
     split = int(len(candles) * 0.7)
@@ -725,13 +725,13 @@ def adaptive_backtest(symbol, interval="15min", cost_bps=2.0):
 @app.get("/api/ai/status")
 def ai_status():
     return {
-        "engine": "adaptive_strategy_research",
+        "engine": "multi_strategy_walk_forward_research",
         "status": "research_only",
         "machine_learning_model": False,
         "self_modifying_live_strategy": False,
         "live_trading_enabled": False,
         "capabilities": ["trend_pullback", "donchian_breakout", "rsi_bollinger_mean_reversion", "expanding_window_walk_forward", "quality_filtered_research_signals"],
-        "next_requirements": ["rolling_walk_forward", "broker_specific_costs", "paper_trading", "risk_limits", "human_approval"]
+        "next_requirements": ["broker_specific_spread_commission_slippage", "persistent_paper_trade_log", "multi_timeframe_validation", "risk_limits", "human_approval"]
     }
 
 
@@ -759,7 +759,7 @@ def ai_walk_forward_endpoint(symbol: str, interval: str = "15min", cost_bps: flo
 def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4.0):
     if cost_bps < 0 or cost_bps > 200:
         raise HTTPException(status_code=400, detail="cost_bps must be between 0 and 200.")
-    history = get_candles(symbol, interval, 500)
+    history = get_candles(symbol, interval, 5000)
     try:
         result = strategy_signal(history, cost_bps=cost_bps)
     except ValueError as exc:
