@@ -2,6 +2,7 @@
 
 import os
 import time
+from datetime import datetime, timedelta, timezone
 import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -270,6 +271,29 @@ def quote(symbol):
     raise HTTPException(status_code=404, detail="Unsupported symbol")
 
 
+def closed_candles(candles, interval, now=None):
+    """Drop the currently forming intraday candle; timestamps are requested in UTC."""
+    seconds = {
+        "1min": 60, "5min": 300, "15min": 900,
+        "30min": 1800, "1h": 3600, "4h": 14400
+    }.get(interval)
+    if not seconds or not candles:
+        return candles
+    now = now or datetime.now(timezone.utc)
+    try:
+        stamp = datetime.fromisoformat(str(candles[-1]["datetime"]).replace(" ", "T"))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        else:
+            stamp = stamp.astimezone(timezone.utc)
+        if stamp + timedelta(seconds=seconds) > now:
+            return candles[:-1]
+    except (TypeError, ValueError):
+        # If timestamp parsing fails, do not silently claim the bar is closed.
+        return candles[:-1]
+    return candles
+
+
 def get_candles(symbol, interval="15min", outputsize=100):
     symbol = symbol.upper().replace("/", "")
     allowed_intervals = {"1min", "5min", "15min", "30min", "1h", "4h", "1day"}
@@ -306,7 +330,8 @@ def get_candles(symbol, interval="15min", outputsize=100):
                 "interval": interval,
                 "outputsize": outputsize,
                 "apikey": TWELVEDATA_API_KEY,
-                "format": "JSON"
+                "format": "JSON",
+                **({"timezone": "UTC"} if interval != "1day" else {})
             }
         ),
         60
@@ -331,6 +356,8 @@ def get_candles(symbol, interval="15min", outputsize=100):
             })
         except (KeyError, TypeError, ValueError):
             continue
+
+    candles = closed_candles(candles, interval)
 
     if len(candles) < 55:
         raise HTTPException(
