@@ -33,7 +33,7 @@ The frontend default API URL is `https://reza-trader-api.onrender.com`. It can b
 - `GET /api/ai/walk-forward/{symbol}?interval=15min&cost_bps=4`: multi-family expanding-window walk-forward evaluation.
 - `GET /api/ai/signal/{symbol}?interval=15min&cost_bps=4`: latest-closed-candle signal filtered by walk-forward quality gates.
 
-Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`. The API caps requested candle history at 500 records. Walk-forward testing needs at least 360 candles for three test blocks and remains constrained by the data provider's plan and historical depth.
+Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`. The API caps requested candle history at 5,000 records, matching Twelve Data's documented per-request maximum. Walk-forward testing needs at least 360 candles for three test blocks and remains constrained by the data provider's plan and historical depth.
 
 ## Important limitations
 
