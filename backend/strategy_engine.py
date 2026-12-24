@@ -174,6 +174,30 @@ def _signal(candles, index, config, prepared=None):
     return direction, volatility
 
 
+def _resolve_exit(direction, bar, stop, target):
+    """Conservative OHLC fill model, including adverse gaps through stops."""
+    opening = bar["open"]
+    if direction == "BUY":
+        if opening <= stop:
+            return opening, "stop_gap"
+        if opening >= target:
+            return target, "target_gap"
+        if bar["low"] <= stop:
+            return stop, "stop"
+        if bar["high"] >= target:
+            return target, "target"
+    else:
+        if opening >= stop:
+            return opening, "stop_gap"
+        if opening <= target:
+            return target, "target_gap"
+        if bar["high"] >= stop:
+            return stop, "stop"
+        if bar["low"] <= target:
+            return target, "target"
+    return None, None
+
+
 def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
     """Simulate [start, end); next-open entries; conservative stop-first fills."""
     trades = []
@@ -200,13 +224,9 @@ def _simulate(candles, start, end, config, cost_bps=4.0, max_hold=24):
         reason = "time"
         for j in range(entry_index, last_exit + 1):
             bar = candles[j]
-            hit_stop = bar["low"] <= stop if direction == "BUY" else bar["high"] >= stop
-            hit_target = bar["high"] >= target if direction == "BUY" else bar["low"] <= target
-            if hit_stop:
-                exit_price, exit_index, reason = stop, j, "stop"
-                break
-            if hit_target:
-                exit_price, exit_index, reason = target, j, "target"
+            fill, exit_reason = _resolve_exit(direction, bar, stop, target)
+            if fill is not None:
+                exit_price, exit_index, reason = fill, j, exit_reason
                 break
         gross = exit_price - entry if direction == "BUY" else entry - exit_price
         # cost_bps is the estimated total round-trip cost as bps of notional.
