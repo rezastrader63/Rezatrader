@@ -10,6 +10,7 @@ on:
       - "app.js"
       - "index.html"
       - "sw.js"
+      - "_headers"
       - "netlify.toml"
       - ".github/workflows/backend-check.yml"
   pull_request:
@@ -20,6 +21,7 @@ on:
       - "app.js"
       - "index.html"
       - "sw.js"
+      - "_headers"
       - "netlify.toml"
       - ".github/workflows/backend-check.yml"
 
@@ -54,12 +56,14 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          required = ["index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png"]
+          required = ["index.html", "style.css", "app.js", "sw.js", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "_headers"]
           missing = [name for name in required if not Path(name).is_file()]
           if missing:
               raise SystemExit("Missing frontend assets: " + ", ".join(missing))
           manifest = json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
           assert manifest.get("start_url"), "manifest start_url is missing"
           assert manifest.get("icons"), "manifest icons are missing"
-          print("Static PWA assets and manifest are valid.")
+          headers = Path("_headers").read_text(encoding="utf-8")
+          assert "/sw.js" in headers and "no-store" in headers, "Service worker cache policy is missing"
+          print("Static PWA assets, manifest and Cloudflare Pages headers are valid.")
           PY
