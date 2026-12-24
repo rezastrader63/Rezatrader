@@ -135,9 +135,9 @@ class WalkForwardStrategyTests(unittest.TestCase):
         from backend.main import closed_candles
         candles = [
             {"datetime":"2026-12-24 10:00:00"},
-            {"datetime":"2026-12-24 10:14:00"}
+            {"datetime":"2026-12-24 10:15:00"}
         ]
-        now = datetime(2026,12,24,10,14,30,tzinfo=timezone.utc)
+        now = datetime(2026,12,24,10,15,30,tzinfo=timezone.utc)
         self.assertEqual(len(closed_candles(candles,"15min",now)),1)
 
     def test_stop_gap_uses_worse_open_fill(self):
