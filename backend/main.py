@@ -279,7 +279,7 @@ def get_candles(symbol, interval="15min", outputsize=100):
         outputsize = int(outputsize)
     except (TypeError, ValueError):
         raise HTTPException(status_code=400, detail="Invalid candle count.")
-    outputsize = max(55, min(outputsize, 500))
+    outputsize = max(55, min(outputsize, 5000))
 
     if symbol in FOREX_SYMBOLS:
         provider_symbol = FOREX_SYMBOLS[symbol]
@@ -686,7 +686,7 @@ def _evaluate_candidate(candles, start, end, fast, slow, rsi_low, rsi_high, cost
 
 
 def adaptive_backtest(symbol, interval="15min", cost_bps=2.0):
-    candles = get_candles(symbol, interval, 500)
+    candles = get_candles(symbol, interval, 5000)
     if len(candles) < 140:
         raise HTTPException(status_code=422, detail="At least 140 historical candles are required.")
     split = int(len(candles) * 0.7)
@@ -746,7 +746,7 @@ def ai_backtest_endpoint(symbol: str, interval: str = "15min", cost_bps: float =
 def ai_walk_forward_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4.0):
     if cost_bps < 0 or cost_bps > 200:
         raise HTTPException(status_code=400, detail="cost_bps must be between 0 and 200.")
-    history = get_candles(symbol, interval, 500)
+    history = get_candles(symbol, interval, 5000)
     try:
         result = walk_forward(history, cost_bps=cost_bps)
     except ValueError as exc:
