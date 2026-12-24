@@ -239,7 +239,22 @@ function calc() {
     if ($('#lotOutput')) $('#lotOutput').textContent = 'مقادیر موجودی، درصد ریسک و فاصله حد ضرر را بررسی کن.';
     return;
   }
-  if ($('#riskAmount')) $('#riskAmount').textContent = '
+  if ($('#riskAmount')) $('#riskAmount').textContent = '$' + amount.toFixed(2);
+  if ($('#lotOutput')) {
+    if (Number.isFinite(unitValue) && unitValue > 0) {
+      const lots = amount / (d * unitValue);
+      $('#lotOutput').textContent = 'حجم محاسباتی: ' + lots.toFixed(3) + ' لات · بر اساس ارزش واردشده برای هر 1.0 تغییر قیمت';
+    } else {
+      $('#lotOutput').textContent = 'برای محاسبه حجم، ارزش هر واحد تغییر قیمت در قرارداد بروکر را وارد کن.';
+    }
+  }
+}
+
+$('#calcRisk')?.addEventListener('click', calc);
+
+['riskBalance', 'riskPercent', 'stopDistance', 'unitValuePerLot'].forEach(id => {
+  $('#' + id)?.addEventListener('input', calc);
+});
 
 $('#exportCsv')?.addEventListener('click', () => {
   const rows = [
