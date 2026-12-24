@@ -6,7 +6,8 @@
 - Expanding-window walk-forward validation with separate future test blocks.
 - Historical research uses up to 5,000 intraday candles; incomplete current candles are excluded and intraday timestamps are normalized to UTC.
 - Conservative backtest fills: next-candle-open entries, stop-first handling when both levels are touched, and adverse stop-gap fills.
-- Research-filtered signals require minimum historical quality gates; otherwise the scanner returns WAIT.
+- Risk-adjusted strategy selection penalizes drawdown; trend-pullback entries require a fast-EMA touch and reclaim; mean-reversion entries are filtered out in strong trends.
+- Research-filtered signals require at least 20 out-of-sample trades, positive net R, profit factor of at least 1.2, combined drawdown no greater than 5R, and at least 60% positive test folds; otherwise the scanner returns WAIT.
 - Optional 30-minute foreground scanner for up to four watchlist symbols. Actionable signals are saved as local paper trades only.
 - Paper-trade tracking resolves stop, target, or 24-bar time exits and deducts the configured estimated round-trip cost.
 - Journal includes paper results, performance summary, CSV export, and JSON backup/restore.
