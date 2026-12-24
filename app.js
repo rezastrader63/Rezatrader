@@ -323,7 +323,7 @@ $('#backupFile')?.addEventListener('change',async event=>{
       if(backup.settings.name&&$('#displayName'))$('#displayName').value=backup.settings.name;
       if(backup.settings.symbol&&$('#defaultSymbol'))$('#defaultSymbol').value=backup.settings.symbol;
     }
-    if(typeof backup.autoScan==='boolean')write('autoScan',backup.autoScan);
+    if(typeof backup.autoScan==='boolean')configureAutoScan(backup.autoScan,false);
     if(typeof backup.apiBase==='string'&&backup.apiBase.startsWith('https://')){
       write('apiBase',backup.apiBase);
       if($('#apiBase'))$('#apiBase').value=backup.apiBase;
