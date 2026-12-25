@@ -37,3 +37,22 @@ footer{display:flex;justify-content:space-between;padding:20px 25px 28px;color:#
 .ai-table td{color:#d8e3ef}
 .ai-table tr:last-child td{border-bottom:0}
 #aiCostBps{direction:ltr}
+
+
+/* Manual MT5 demo journal */
+.mt5-demo-panel{margin:0 0 14px}
+.mt5-demo-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.mt5-demo-stats>div{background:#0b1524;border:1px solid #263a53;border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:5px;min-width:0}
+.mt5-demo-stats small{font-size:9px;color:var(--muted)}
+.mt5-demo-stats b{font-size:13px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+.mt5-demo-list{display:grid;gap:9px}
+.demo-trade{background:#0b1524;border:1px solid #263a53;border-radius:11px;padding:12px;min-width:0}
+.demo-trade-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.demo-trade-head>b{font-size:11px}
+.demo-trade>small{display:block;color:#9aabc0;font-size:9px;line-height:1.8}
+.demo-close-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;align-items:end}
+.demo-close-row label{font-size:9px;color:var(--muted)}
+.demo-close-row input{width:100%;margin-top:5px}
+.demo-close-row button{grid-column:1/-1}
+.demo-result{font-size:10px;color:#a8e7d8;margin:8px 0 0}
+@media(max-width:600px){.mt5-demo-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
