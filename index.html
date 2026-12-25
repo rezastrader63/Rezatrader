@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=4.0">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=4.1">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -91,6 +91,23 @@
  <div class="form-actions"><button class="primary-btn compact" id="exportBackup">ساخت نسخه پشتیبان JSON</button><button class="text-btn" id="importBackup">بازیابی نسخه پشتیبان</button><input id="backupFile" type="file" accept="application/json,.json" hidden></div>
  <div id="paperSummary" class="info-card"><b>آزمون کاغذی</b><p>هنوز معامله آزمایشی بسته‌شده‌ای ثبت نشده است.</p></div>
  <div class="form-actions"><button class="primary-btn compact" id="updatePaperTrades">به‌روزرسانی نتیجه معاملات آزمایشی</button></div>
+ <div class="section-title slim"><div><span class="eyebrow">MT5 DEMO LOG</span><h2>معاملات دمو MetaTrader 5</h2><p>ثبت دستی معاملات انجام‌شده در حساب MetaQuotes-Demo؛ این فرم هیچ سفارشی به بروکر نمی‌فرستد.</p></div></div>
+ <div class="surface form-surface mt5-demo-panel">
+  <div class="status-line"><span class="status-led off"></span><span>سرور ثبت‌شده</span><b>MetaQuotes-Demo · دستی</b></div>
+  <form id="mt5DemoForm">
+   <div class="form-grid">
+    <div><label for="mt5Symbol">نماد</label><select id="mt5Symbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option><option>ETHUSD</option></select></div>
+    <div><label for="mt5Direction">جهت</label><select id="mt5Direction"><option value="BUY">خرید</option><option value="SELL">فروش</option></select></div>
+    <div><label for="mt5Volume">حجم (لات)</label><input id="mt5Volume" type="number" min="0.01" step="0.01" value="0.01" required></div>
+    <div><label for="mt5Ticket">شماره سفارش MT5 (اختیاری)</label><input id="mt5Ticket" inputmode="numeric" placeholder="Ticket"></div>
+    <div><label for="mt5Entry">قیمت ورود واقعی</label><input id="mt5Entry" type="number" step="any" inputmode="decimal" required></div>
+    <div><label for="mt5Stop">حد ضرر</label><input id="mt5Stop" type="number" step="any" inputmode="decimal" required></div>
+    <div><label for="mt5Target">حد سود</label><input id="mt5Target" type="number" step="any" inputmode="decimal" required></div>
+   </div>
+   <div class="form-actions"><span class="subtle">ابتدا سفارش را در MT5 آیفون ثبت کن، سپس اینجا ثبتش کن.</span><button class="primary-btn" type="submit">ثبت معامله باز</button></div>
+  </form>
+ </div>
+ <div class="surface mt5-demo-panel"><div class="surface-head"><div><span class="eyebrow">DEMO PERFORMANCE</span><h3>عملکرد معاملات ثبت‌شده</h3></div><button class="text-btn" id="mt5DemoExport">خروجی CSV</button></div><div id="mt5DemoStats" class="mt5-demo-stats"></div><div id="mt5DemoList" class="mt5-demo-list"></div></div>
  <div id="journalList" class="surface entries empty-state">هنوز موردی ثبت نشده است.</div><button class="clear-btn" id="clearJournal">پاک‌کردن ژورنال این دستگاه</button>
 </section>
 <section id="settings" class="page">
@@ -100,7 +117,7 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 4.0 · حساب آزمایشی، بدون اجرای زنده</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 4.1 · حساب آزمایشی، بدون اجرای زنده</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -121,5 +138,6 @@
   });
 })();
 </script>
-<script src="app.js?v=4.0"></script>
+<script src="app.js?v=4.1"></script>
+<script src="demo-trades.js?v=4.1"></script>
 </body></html>
