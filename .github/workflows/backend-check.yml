@@ -59,6 +59,7 @@ jobs:
           node --check app.js
           node --check demo-trades.js
           node --check sw.js
+          node --test tests/test_demo_journal.cjs
       - name: Validate static site assets
         run: |
           python - <<'PY'
