@@ -56,3 +56,10 @@ footer{display:flex;justify-content:space-between;padding:20px 25px 28px;color:#
 .demo-close-row button{grid-column:1/-1}
 .demo-result{font-size:10px;color:#a8e7d8;margin:8px 0 0}
 @media(max-width:600px){.mt5-demo-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.demo-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.demo-tools .text-btn{font-size:9px}
+.demo-card-actions{display:flex;justify-content:flex-end;margin-top:8px}
+.demo-card-actions .text-btn{font-size:9px;color:#e0a1a1}
+.demo-close-row label{display:flex;flex-direction:column;gap:4px}
+.demo-close-row select{width:100%;margin-top:5px}
