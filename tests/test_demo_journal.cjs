@@ -38,7 +38,7 @@ function harness() {
     confirm:()=>true
   };
   vm.runInNewContext(fs.readFileSync('demo-trades.js','utf8'),context);
-  return {get,storage,queried};
+  return {get,storage,queried,querySelector:document.querySelector};
 }
 
 test('MT5 demo journal validates direction and records manual demo trades',()=>{
@@ -76,9 +76,9 @@ test('closing a demo trade records R and broker P/L separately',()=>{
   form.listeners.submit({preventDefault(){},target:form});
   const card=h.get('mt5DemoList').innerHTML;
   const id=card.match(/data-close="([^"]+)"/)[1];
-  h.queried.get('[data-exit="'+id+'"]').value='2025';
-  h.queried.get('[data-pnl="'+id+'"]').value='25.50';
-  h.queried.get('[data-reason="'+id+'"]').value='TP';
+  h.querySelector('[data-exit="'+id+'"]').value='2025';
+  h.querySelector('[data-pnl="'+id+'"]').value='25.50';
+  h.querySelector('[data-reason="'+id+'"]').value='TP';
   const button={dataset:{close:id},closest(selector){return selector==='[data-close]'?this:null;}};
   h.get('mt5DemoList').listeners.click({target:{closest:selector=>button.closest(selector)}});
   const trades=JSON.parse(h.storage.get('rtpro_mt5_demo_trades'));
