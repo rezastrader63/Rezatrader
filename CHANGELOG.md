@@ -1,6 +1,15 @@
 # Changelog
 
-## Reza Trader 4.0
+## Reza Trader 4.1 candidate
+
+- Added a separate manual MetaTrader 5 demo-trade journal for trades the user has actually placed in MT5.
+- Records symbol, direction, volume, actual entry, stop, target, optional MT5 ticket, exit price, R-multiple, and optional broker-reported net P/L.
+- Shows closed-trade win rate, net R, and entered net P/L; supports CSV export.
+- Keeps broker execution disabled: the form records trades only and never sends orders.
+- Uses a separate local-storage key so the existing research journal is preserved.
+- PWA cache and asset versions bumped to 4.1.
+
+## Reza Trader 4.0 research features
 
 - Multi-strategy research engine: trend pullback, Donchian breakout, and RSI/Bollinger mean reversion.
 - Expanding-window walk-forward validation with separate future test blocks.
@@ -13,12 +22,13 @@
 - Journal includes paper results, performance summary, CSV export, and JSON backup/restore.
 - Risk calculator supports position sizing only when the user enters the broker's actual contract value per price unit.
 - Forex refresh prioritizes XAUUSD, EURUSD, GBPUSD and USDJPY every 15 minutes; secondary pairs rotate hourly to reserve provider credits.
-- PWA cache version bumped to 4.0; API version bumped to 2.0.0.
+- API version 2.0.0.
 
 ### Explicit limitations
 
 - This is adaptive rule-based research, not a trained machine-learning model.
 - No broker connection, live orders, or autonomous strategy promotion is enabled.
+- MT5 demo trades in 4.1 are entered and closed manually in the journal; no direct MT5 connection exists.
 - Paper journal and outcomes are local to the current device; JSON backup/restore is manual, not cloud sync.
 - Auto scanning runs only while the PWA is open in the foreground and is not a guaranteed 24/7 service.
 - Costs are estimates, not a broker-specific spread, commission, slippage, or swap model.
