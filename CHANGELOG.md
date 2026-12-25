@@ -4,7 +4,9 @@
 
 - Added a separate manual MetaTrader 5 demo-trade journal for trades the user has actually placed in MT5.
 - Records symbol, direction, volume, actual entry, stop, target, optional MT5 ticket, exit price, R-multiple, and optional broker-reported net P/L.
-- Shows closed-trade win rate, net R, and entered net P/L; supports CSV export.
+- Shows win rate, expectancy, profit factor, maximum drawdown in R, net price-movement R, and broker-entered net P/L.
+- Captures timeframe, strategy label, account currency, optional MT5 ticket, and close reason.
+- Supports CSV export, JSON backup/restore with validation and duplicate-safe merge, and individual record deletion.
 - Keeps broker execution disabled: the form records trades only and never sends orders.
 - Uses a separate local-storage key so the existing research journal is preserved.
 - PWA cache and asset versions bumped to 4.1.
