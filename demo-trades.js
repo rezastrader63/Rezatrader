@@ -27,7 +27,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(trades)); return true; }
     catch (_) { notify('ذخیره‌سازی دستگاه ناموفق بود؛ از فضای خالی و پشتیبان اطمینان بگیر.'); return false; }
   };
-  const closed = () => trades.filter(t => t.status === 'CLOSED');
+  const closed = () => trades.filter(t => t.status === 'CLOSED').sort((a,b) => new Date(a.closedAt)-new Date(b.closedAt));
   function statsForClosed(done) {
     const values = done.map(t => Number(t.resultR || 0));
     const wins = values.filter(v => v > 0);
@@ -78,7 +78,7 @@
       return '<article class="demo-trade"><div class="demo-trade-head"><b>'+esc(t.symbol)+' · '+side+' · '+esc(t.volume)+' لات</b>'+
         '<span class="tag '+(t.status==='OPEN'?'amber-tag':'muted-tag')+'">'+(t.status==='OPEN'?'باز':'بسته')+'</span></div>'+
         details+result+'<div class="demo-card-actions"><button class="text-btn" data-delete="'+esc(t.id)+'">حذف از ژورنال</button></div>'+
-        (t.status==='OPEN'?result:'')+'</article>';
+        +'</article>';
     }).join('') : '<div class="empty-state">هنوز معامله دمو ثبت نشده است.</div>';
   }
 
