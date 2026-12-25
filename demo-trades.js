@@ -78,7 +78,7 @@
       return '<article class="demo-trade"><div class="demo-trade-head"><b>'+esc(t.symbol)+' · '+side+' · '+esc(t.volume)+' لات</b>'+
         '<span class="tag '+(t.status==='OPEN'?'amber-tag':'muted-tag')+'">'+(t.status==='OPEN'?'باز':'بسته')+'</span></div>'+
         details+result+'<div class="demo-card-actions"><button class="text-btn" data-delete="'+esc(t.id)+'">حذف از ژورنال</button></div>'+
-        +'</article>';
+        '</article>';
     }).join('') : '<div class="empty-state">هنوز معامله دمو ثبت نشده است.</div>';
   }
 
