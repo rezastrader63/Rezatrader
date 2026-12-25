@@ -1,6 +1,6 @@
 # Reza Trader
 
-A Persian, right-to-left, mobile-first trading research PWA. **Target frontend version: 4.1 candidate · target API version: 2.0.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
+A Persian, right-to-left, mobile-first trading research PWA. **Target frontend version: 4.1 candidate · target API version: 2.0.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list and [MT5 demo test plan](docs/DEMO_TEST_PLAN.md) for the manual test process. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
 
 ## Current architecture
 
