@@ -96,7 +96,7 @@
   <div class="status-line"><span class="status-led off"></span><span>سرور ثبت‌شده</span><b>MetaQuotes-Demo · دستی</b></div>
   <form id="mt5DemoForm">
    <div class="form-grid">
-    <div><label for="mt5Symbol">نماد</label><select id="mt5Symbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option><option>ETHUSD</option></select></div>
+    <div><label for="mt5Symbol">نماد دقیق بروکر</label><input id="mt5Symbol" list="mt5Symbols" value="XAUUSD" required placeholder="مثلاً XAUUSD.a"><datalist id="mt5Symbols"><option value="XAUUSD"><option value="EURUSD"><option value="GBPUSD"><option value="USDJPY"><option value="BTCUSD"><option value="ETHUSD"></datalist></div>
     <div><label for="mt5Direction">جهت</label><select id="mt5Direction"><option value="BUY">خرید</option><option value="SELL">فروش</option></select></div>
     <div><label for="mt5Volume">حجم (لات)</label><input id="mt5Volume" type="number" min="0.01" step="0.01" value="0.01" required></div>
     <div><label for="mt5Ticket">شماره سفارش MT5 (اختیاری)</label><input id="mt5Ticket" inputmode="numeric" placeholder="Ticket"></div>
