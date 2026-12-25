@@ -1,6 +1,6 @@
 # Reza Trader
 
-A Persian, right-to-left, mobile-first trading research PWA. **Target frontend version: 4.0 · target API version: 2.0.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
+A Persian, right-to-left, mobile-first trading research PWA. **Target frontend version: 4.1 candidate · target API version: 2.0.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
 
 ## Current architecture
 
@@ -45,6 +45,8 @@ Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`
 - The scanner can optionally run every 30 minutes while the PWA is open in the foreground; iOS/browser background suspension means it is not a guaranteed 24/7 service. Automatic scanning only logs paper signals and never places orders.
 - The journal and paper-trade outcomes are local to the current browser/device. Cross-device accounts and cloud journal synchronization are not enabled because a persistent database and authentication service have not yet been provisioned.
 - Render free instances may sleep and their local filesystem is not a durable database. Do not store user credentials or promise persistent cloud records on the free ephemeral filesystem.
+- MT5 demo journal 4.1 records trades entered manually in the MetaQuotes-Demo account on the user's MT5 mobile app. It does not connect to MT5, verify broker tickets, or place/modify/close orders.
+- The MT5 demo journal has separate local storage, CSV export and validated JSON backup/restore. Its records do not sync across devices and can be lost if browser storage is cleared.
 - No broker connection, automated trading, live order placement or financial execution is present.
 
 ## Local validation
