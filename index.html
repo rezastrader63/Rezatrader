@@ -100,6 +100,9 @@
     <div><label for="mt5Direction">جهت</label><select id="mt5Direction"><option value="BUY">خرید</option><option value="SELL">فروش</option></select></div>
     <div><label for="mt5Volume">حجم (لات)</label><input id="mt5Volume" type="number" min="0.01" step="0.01" value="0.01" required></div>
     <div><label for="mt5Ticket">شماره سفارش MT5 (اختیاری)</label><input id="mt5Ticket" inputmode="numeric" placeholder="Ticket"></div>
+    <div><label for="mt5Timeframe">تایم‌فریم</label><select id="mt5Timeframe"><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option></select></div>
+    <div><label for="mt5Strategy">استراتژی</label><select id="mt5Strategy"><option>Trend Pullback</option><option>Donchian Breakout</option><option>RSI/Bollinger Reversion</option><option>Manual / Other</option></select></div>
+    <div><label for="mt5Currency">ارز حساب</label><input id="mt5Currency" maxlength="6" value="USD" placeholder="USD"></div>
     <div><label for="mt5Entry">قیمت ورود واقعی</label><input id="mt5Entry" type="number" step="any" inputmode="decimal" required></div>
     <div><label for="mt5Stop">حد ضرر</label><input id="mt5Stop" type="number" step="any" inputmode="decimal" required></div>
     <div><label for="mt5Target">حد سود</label><input id="mt5Target" type="number" step="any" inputmode="decimal" required></div>
@@ -107,7 +110,7 @@
    <div class="form-actions"><span class="subtle">ابتدا سفارش را در MT5 آیفون ثبت کن، سپس اینجا ثبتش کن.</span><button class="primary-btn" type="submit">ثبت معامله باز</button></div>
   </form>
  </div>
- <div class="surface mt5-demo-panel"><div class="surface-head"><div><span class="eyebrow">DEMO PERFORMANCE</span><h3>عملکرد معاملات ثبت‌شده</h3></div><button class="text-btn" id="mt5DemoExport">خروجی CSV</button></div><div id="mt5DemoStats" class="mt5-demo-stats"></div><div id="mt5DemoList" class="mt5-demo-list"></div></div>
+ <div class="surface mt5-demo-panel"><div class="surface-head"><div><span class="eyebrow">DEMO PERFORMANCE</span><h3>عملکرد معاملات ثبت‌شده</h3></div><div class="demo-tools"><button class="text-btn" id="mt5DemoExport">خروجی CSV</button><button class="text-btn" id="mt5DemoBackup">پشتیبان JSON</button><button class="text-btn" id="mt5DemoRestoreButton">بازیابی JSON</button><input id="mt5DemoRestoreFile" type="file" accept="application/json,.json" hidden></div></div><p class="subtle">نتیجه R بر اساس حرکت قیمت و فاصله حد ضرر است و هزینه‌های بروکر را شامل نمی‌شود. سود/زیان خالص را جداگانه از MT5 وارد کن.</p><div id="mt5DemoStats" class="mt5-demo-stats"></div><div id="mt5DemoList" class="mt5-demo-list"></div></div>
  <div id="journalList" class="surface entries empty-state">هنوز موردی ثبت نشده است.</div><button class="clear-btn" id="clearJournal">پاک‌کردن ژورنال این دستگاه</button>
 </section>
 <section id="settings" class="page">
