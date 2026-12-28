@@ -8,7 +8,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from backend.strategy_engine import walk_forward, strategy_signal
-from backend.market_intelligence import build_intelligence, calendar as economic_calendar
+from backend.market_intelligence import build_intelligence, calendar as economic_calendar, technical as market_technical
 
 app = FastAPI(title="Reza Trader API", version="2.2.0")
 
@@ -927,6 +927,37 @@ def _validate_and_anchor_signal_quote(result, history, symbol, interval):
     return result
 
 
+def _multi_timeframe_confirmation(symbol, direction):
+    """Require 15m, 1h and 4h technical agreement before showing an actionable setup."""
+    if direction not in ("BUY", "SELL"):
+        return {"status": "not_checked", "confirmed": False, "timeframes": {}, "reasons": []}
+    expected = "BULLISH" if direction == "BUY" else "BEARISH"
+    intervals = (("15min", 600), ("1h", 1800), ("4h", 3600))
+    details, reasons = {}, []
+    for interval, ttl in intervals:
+        try:
+            analysis = cached(
+                "mtf_confirmation:" + symbol.upper() + ":" + interval,
+                lambda interval=interval: market_technical(get_candles(symbol, interval, 220)),
+                ttl
+            )
+            details[interval] = {
+                "direction": analysis.get("direction"), "score": analysis.get("score"),
+                "last_price": analysis.get("last_price"), "last_candle_time": analysis.get("last_candle_time")
+            }
+            if analysis.get("direction") != expected:
+                reasons.append(interval + ": " + str(analysis.get("direction") or "داده نامشخص"))
+        except Exception:
+            details[interval] = {"direction": "UNAVAILABLE", "score": None}
+            reasons.append(interval + ": داده تایم‌فریم در دسترس نیست")
+    confirmed = len(details) == 3 and all(item.get("direction") == expected for item in details.values())
+    return {
+        "status": "confirmed" if confirmed else "blocked", "confirmed": confirmed,
+        "required_direction": expected, "timeframes": details, "reasons": reasons,
+        "rule": "15min + 1h + 4h must all agree"
+    }
+
+
 @app.get("/api/ai/signal/{symbol}")
 def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4.0):
     if cost_bps < 0 or cost_bps > 200:
@@ -963,6 +994,14 @@ def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4
             "reason": "تقویم اقتصادی در دسترس نیست؛ برای احتیاط سیگنال به WAIT تبدیل شد."
         }
         result["reason"] = (str(result.get("reason") or "") + "; تقویم اقتصادی در دسترس نیست").strip("; ")
+    if result.get("direction") in ("BUY", "SELL"):
+        mtf = _multi_timeframe_confirmation(symbol, result["direction"])
+        result["multi_timeframe_filter"] = mtf
+        if not mtf["confirmed"]:
+            result["original_direction"] = result.get("direction")
+            result["direction"] = "WAIT"
+            detail = "؛ ".join(mtf.get("reasons") or ["هم‌جهتی سه تایم‌فریم تأیید نشد"])
+            result["reason"] = (str(result.get("reason") or "") + "; فیلتر چندتایم‌فریمی: " + detail).strip("; ")
     result.update({"symbol": symbol.upper(), "interval": interval})
     if result.get("direction") in ("BUY", "SELL"):
         result = _validate_and_anchor_signal_quote(result, history, symbol, interval)
