@@ -411,7 +411,7 @@ def walk_forward(candles, cost_bps=4.0, min_train=180, test_window=60):
 
 
 def strategy_signal(candles, cost_bps=4.0):
-    """Return a conservative research-filtered signal for the latest closed candle."""
+    """Return a research-gated, multi-level trade plan from the latest closed candle."""
     research = walk_forward(candles, cost_bps=cost_bps)
     if not research["fold_results"]:
         return {"direction": "WAIT", "reason": "No completed walk-forward fold."}
@@ -421,28 +421,45 @@ def strategy_signal(candles, cost_bps=4.0):
     eligible = research["paper_test_eligible"]
     if not eligible:
         direction = None
-    if not direction or not volatility:
+    if not direction or not volatility or not isfinite(volatility):
         direction = "WAIT"
+
+    # Closed-candle reference only; this is not a broker executable quote.
     entry = float(latest["close"])
     risk = selected["stop_atr"] * volatility if volatility else None
     if direction == "BUY":
         stop = entry-risk
-        target = entry+selected["target_r"]*risk
+        target1 = entry+risk
+        target2 = entry+selected["target_r"]*risk
     elif direction == "SELL":
         stop = entry+risk
-        target = entry-selected["target_r"]*risk
+        target1 = entry-risk
+        target2 = entry-selected["target_r"]*risk
     else:
-        stop = target = None
+        stop = target1 = target2 = None
+
     return {
         "direction": direction,
         "symbol_strategy": selected["family"],
         "parameters": selected,
         "entry_reference": entry if direction != "WAIT" else None,
+        "entry_reference_basis": "latest_closed_candle_close",
+        "entry_valid_for_bars": 1,
         "signal_time": latest.get("datetime"),
         "risk_distance": risk if direction != "WAIT" else None,
         "stop_loss": stop,
-        "take_profit": target,
+        "take_profit_1": target1,
+        "take_profit_2": target2,
+        "take_profit": target2,
+        "break_even_trigger": target1,
         "risk_reward": selected["target_r"] if direction != "WAIT" else None,
+        "exit_plan": {
+            "at_tp1": "Manually close 50% and move stop to actual fill price.",
+            "at_tp2": "Close the remaining position.",
+            "early_exit": "Exit if a confirmed opposite setup appears on a newly closed candle.",
+            "time_stop_bars": 24,
+            "invalidate": "Do not enter if the next candle opens beyond the stop or final target, or if the reference is more than one candle old."
+        } if direction != "WAIT" else None,
         "paper_test_eligible": eligible,
         "walk_forward": {
             "folds": research["folds"],
@@ -454,9 +471,9 @@ def strategy_signal(candles, cost_bps=4.0):
             "positive_test_fold_ratio": research["positive_test_fold_ratio"]
         },
         "reason": (
-            "Signal from the latest closed candle using the strategy selected before the latest test block."
+            "Research-gated setup from the latest closed candle. Entry is a reference; verify the live broker quote."
             if direction != "WAIT" else
-            "No entry: either the latest candle has no setup or historical walk-forward quality gates were not met."
+            "No entry: the latest candle has no setup or walk-forward quality gates were not met."
         ),
         "live_trading_enabled": False
     }
