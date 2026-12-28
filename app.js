@@ -898,6 +898,64 @@ function saveScannerSignalsToJournal(){
 }
 
 
+let latestIntelligence=null;
+let latestForecastSymbol=null;
+
+async function saveIntelligenceForecast(){
+  if(!latestIntelligence){toast('ابتدا تحلیل را اجرا کن');return;}
+  const item={
+    id:String(Date.now())+'-'+Math.random().toString(36).slice(2,8),
+    symbol:latestIntelligence.symbol,
+    direction:latestIntelligence.directional_bias,
+    score:latestIntelligence.directional_score,
+    price:(latestIntelligence.timeframes?.['1h']||latestIntelligence.timeframes?.['15min'])?.last_price,
+    created_at:latestIntelligence.generated_at,
+    horizon_hours:4,
+    status:'PENDING'
+  };
+  if(!Number.isFinite(Number(item.price))){toast('قیمت مرجع موجود نیست');return;}
+  const history=read('forecastHistory',[]);
+  history.unshift(item);
+  write('forecastHistory',history.slice(0,250));
+  toast('پیش‌بینی ۴ ساعته برای ارزیابی ذخیره شد');
+  renderForecastHistory();
+}
+
+async function renderForecastHistory(){
+  const target=$('#forecastHistory');
+  if(!target)return;
+  const items=read('forecastHistory',[]);
+  const done=items.filter(x=>x.status==='EVALUATED');
+  const wins=done.filter(x=>x.correct).length;
+  target.innerHTML='<b>ارزیابی پیش‌بینی‌ها</b><p>ثبت‌شده: '+fa(items.length)+' · ارزیابی‌شده: '+fa(done.length)+' · درست: '+fa(wins)+' · دقت مشاهده‌شده: '+(done.length?fa(wins/done.length*100)+'٪':'هنوز داده کافی نیست')+'</p>'+
+    (items.length?'<small>آخرین پیش‌بینی: '+escapeHtml(items[0].symbol)+' · '+escapeHtml(items[0].direction)+' · '+escapeHtml(items[0].status)+'</small>':'<small>پیش‌بینی ذخیره‌شده‌ای وجود ندارد.</small>');
+}
+
+async function evaluateIntelligenceForecasts(){
+  const items=read('forecastHistory',[]);
+  const now=Date.now();
+  let evaluated=0;
+  for(const item of items){
+    if(item.status==='EVALUATED'||now-new Date(item.created_at).getTime()<item.horizon_hours*3600000)continue;
+    try{
+      const quote=await api('/api/market/quote/'+encodeURIComponent(item.symbol));
+      const price=Number(quote.price);
+      if(!Number.isFinite(price)||!Number.isFinite(Number(item.price)))continue;
+      const change=(price/Number(item.price)-1)*100;
+      const correct=item.direction==='BULLISH'?change>0.05:item.direction==='BEARISH'?change<-.05:Math.abs(change)<=.05;
+      item.evaluated_at=new Date().toISOString();
+      item.evaluation_price=price;
+      item.change_pct=change;
+      item.correct=correct;
+      item.status='EVALUATED';
+      evaluated++;
+    }catch(_){}
+  }
+  write('forecastHistory',items);
+  await renderForecastHistory();
+  toast(evaluated?fa(evaluated)+' پیش‌بینی ارزیابی شد':'هنوز پیش‌بینی ۴ ساعته قابل ارزیابی نیست یا قیمت در دسترس نیست');
+}
+
 async function runMarketIntelligence(){
   const button=$('#runIntelligence');
   const status=$('#intelStatus');
@@ -905,20 +963,26 @@ async function runMarketIntelligence(){
   if(!button||button.disabled)return;
   button.disabled=true;
   button.textContent='در حال تحلیل…';
-  if(status)status.textContent='در حال دریافت کندل‌های M15 و H1 و تیتر خبرهای ۲۴ ساعت اخیر…';
+  if(status)status.textContent='در حال بررسی چهار تایم‌فریم، اخبار، تقویم اقتصادی و ارتباط بازارها…';
   if(output)output.innerHTML='';
   try{
     const symbol=$('#intelSymbol')?.value||'XAUUSD';
     const result=await api('/api/intelligence/'+encodeURIComponent(symbol));
+    latestIntelligence=result;
     const directionName={BULLISH:'تمایل صعودی',BEARISH:'تمایل نزولی',NEUTRAL:'خنثی'};
     const sentimentName={BULLISH:'مثبت',BEARISH:'منفی',MIXED:'ترکیبی',UNAVAILABLE:'در دسترس نیست'};
-    const tfName={'15min':'M15','1h':'H1'};
+    const tfName={'5min':'M5','15min':'M15','1h':'H1','4h':'H4'};
     const cards=Object.entries(result.timeframes||{}).map(([tf,d])=>{
       if(!d)return '<div class="intel-card"><b>'+tfName[tf]+'</b><p>داده این تایم‌فریم در دسترس نیست.</p></div>';
+      const macd=d.macd?fa(d.macd.histogram):'—';
+      const bb=d.bollinger?'پایین '+fa(d.bollinger.lower)+' · بالا '+fa(d.bollinger.upper):'—';
       return '<div class="intel-card"><b>'+tfName[tf]+' · '+escapeHtml(directionName[d.direction]||d.direction)+'</b>'+
-        '<p>قیمت: '+fa(d.last_price)+' · RSI: '+(d.rsi14==null?'—':fa(d.rsi14))+
-        '<br>EMA20: '+(d.ema20==null?'—':fa(d.ema20))+' · EMA50: '+(d.ema50==null?'—':fa(d.ema50))+
-        '<br>حمایت ۲۰ کندل: '+fa(d.support_20)+' · مقاومت: '+fa(d.resistance_20)+'</p>'+
+        '<p>قیمت بسته‌شدن: '+fa(d.last_price)+'<br>RSI: '+(d.rsi14==null?'—':fa(d.rsi14))+' · ADX: '+(d.adx14==null?'—':fa(d.adx14))+
+        '<br>EMA20/50/200: '+fa(d.ema20)+' / '+fa(d.ema50)+' / '+fa(d.ema200)+
+        '<br>MACD histogram: '+macd+'<br>باند بولینگر: '+bb+
+        '<br>ATR14: '+fa(d.atr14)+'<br>حمایت/مقاومت: '+fa(d.support_20)+' / '+fa(d.resistance_20)+
+        '<br>الگوی کندلی: '+escapeHtml(d.candle_pattern||'—')+
+        (d.volume?' <br>حجم نسبی: '+fa(d.volume.relative):'')+'</p>'+
         '<small>'+escapeHtml((d.reasons||[]).join('، '))+'</small></div>';
     }).join('');
     const news=result.news||{};
@@ -929,17 +993,42 @@ async function runMarketIntelligence(){
         '<small>'+escapeHtml(item.source||'منبع نامشخص')+' · '+escapeHtml(item.published_at||'زمان نامشخص')+
         ' · '+escapeHtml(item.sentiment_hint||'نامشخص')+'</small></li>';
     }).join('');
+    const calendar=result.economic_calendar||{};
+    const events=(calendar.events||[]).slice(0,12).map(e=>{
+      const mins=Number(e.minutes_to_event);
+      const when=mins<0?'گذشته':mins<60?'تا '+fa(Math.round(mins))+' دقیقه': 'تا '+fa(Math.round(mins/60))+' ساعت';
+      return '<li><b>'+escapeHtml(e.currency||'')+' · '+escapeHtml(e.impact||'')+'</b> '+escapeHtml(e.title||'رویداد')+
+        '<small>'+escapeHtml(e.time||'زمان نامشخص')+' · '+when+' · پیش‌بینی: '+escapeHtml(e.forecast||'—')+
+        ' · قبلی: '+escapeHtml(e.previous||'—')+' · واقعی: '+escapeHtml(e.actual||'—')+'</small></li>';
+    }).join('');
+    const cross=(result.cross_market||[]).map(x=>'<div class="intel-cross"><b>'+escapeHtml(x.symbol)+'</b><span>همبستگی یک‌ساعته: '+(x.correlation_1h==null?'—':fa(x.correlation_1h))+' · '+escapeHtml(x.interpretation||'')+'</span></div>').join('');
     const bias=directionName[result.directional_bias]||result.directional_bias;
-    const agreement=result.timeframe_agreement?'هم‌جهتی تایم‌فریم‌ها مشاهده شد':'تأیید کامل بین تایم‌فریم‌ها وجود ندارد';
+    const agreement=result.timeframe_agreement?'تایم‌فریم‌ها هم‌جهت‌اند':'تایم‌فریم‌ها تأیید یکدیگر نیستند';
+    const filter=result.trade_filter||{};
+    const scenario=result.scenario_levels;
+    const levelHtml=scenario?'<div class="intel-card"><b>سناریوی قیمت بر اساس ATR</b><p>ورود مرجع: '+fa(scenario.reference_entry)+'<br>حد ضرر سناریویی: '+fa(scenario.stop_loss_scenario)+
+      '<br>هدف اول: '+fa(scenario.target_1)+' · هدف دوم: '+fa(scenario.target_2)+'</p><small>'+escapeHtml(scenario.basis)+'</small></div>':'';
+    const riskText=filter.news_pause?'هشدار: پنجره خبر پرریسک فعال است.':filter.allow_research_signal?'فیلترهای پایه پژوهشی عبور کرده‌اند، نه تأیید معامله واقعی.':'فعلاً شرایط کافی برای تأیید سیگنال پژوهشی وجود ندارد.';
     if(status)status.textContent='تحلیل '+symbol+' · '+new Date(result.generated_at).toLocaleString('fa-IR')+' · '+agreement;
-    if(output)output.innerHTML='<div class="intel-summary"><b>'+escapeHtml(bias)+'</b><span>امتیاز جهت‌دار: '+fa(result.directional_score)+' از بازه ۱۰- تا ۱۰+</span></div>'+
-      '<div class="intel-grid">'+cards+'</div>'+
-      '<div class="intel-news"><b>اخبار ۲۴ ساعت اخیر · '+fa(news.article_count||0)+' تیتر · احساس کلی: '+escapeHtml(sentimentName[news.sentiment]||news.sentiment||'نامشخص')+'</b>'+
+    if(output)output.innerHTML='<div class="intel-summary"><b>'+escapeHtml(bias)+'</b><span>امتیاز جهت‌دار: '+fa(result.directional_score)+' · این عدد درصد احتمال نیست.</span></div>'+
+      '<div class="intel-filter '+(filter.news_pause?'risk':'')+'">'+escapeHtml(riskText)+(filter.reasons?.length?'<small>'+escapeHtml(filter.reasons.join('، '))+'</small>':'')+'</div>'+
+      '<div class="intel-grid">'+cards+levelHtml+'</div>'+
+      '<div class="intel-news"><b>اخبار ۲۴ ساعت اخیر · '+fa(news.article_count||0)+' تیتر · احساس تیترها: '+escapeHtml(sentimentName[news.sentiment]||news.sentiment||'نامشخص')+'</b>'+
       (headlines?'<ol>'+headlines+'</ol>':'<p>خبر قابل‌دریافت نبود؛ این به معنی نبود خبر نیست.</p>')+'</div>'+
+      '<div class="intel-news"><b>تقویم اقتصادی · '+escapeHtml((calendar.currencies||[]).join(', ')||'نامشخص')+'</b>'+
+      (calendar.trade_pause_recommended?'<p class="intel-alert">رویداد مهم در پنجره ±۳۰ دقیقه قرار دارد. از ورود جدید خودداری کن.</p>':'<p>در رویدادهای دریافت‌شده، خبر مهمی در پنجره توقف شناسایی نشد.</p>')+
+      (events?'<ol>'+events+'</ol>':'<p>'+escapeHtml(calendar.error||'رویداد زمان‌بندی‌شده‌ای در داده فعلی وجود ندارد.')+'</p>')+
+      (calendar.attribution?.url?'<small>منبع: <a href="'+escapeHtml(calendar.attribution.url)+'" target="_blank" rel="noopener noreferrer">Economic calendar by ShowMyTrades</a></small>':'')+'</div>'+
+      (cross?'<div class="intel-news"><b>ارتباط با بازارهای دیگر</b>'+cross+'</div>':'')+
+      '<div class="intel-actions"><button class="primary-btn compact" id="saveIntelForecast">ثبت پیش‌بینی ۴ ساعته برای ارزیابی</button><button class="text-btn" id="evaluateIntelForecasts">ارزیابی پیش‌بینی‌های قبلی</button></div>'+
+      '<div id="forecastHistory" class="intel-news"></div>'+
       '<p class="intel-warning">'+escapeHtml(result.important_warning||'تحلیل پژوهشی است و سیگنال قطعی نیست.')+'</p>';
+    $('#saveIntelForecast')?.addEventListener('click',saveIntelligenceForecast);
+    $('#evaluateIntelForecasts')?.addEventListener('click',evaluateIntelligenceForecasts);
+    await renderForecastHistory();
   }catch(error){
     if(status)status.textContent='تحلیل انجام نشد: '+error.message;
-    if(output)output.innerHTML='<div class="empty-state">داده کافی یا اتصال خبر در دسترس نیست. بعداً دوباره امتحان کن.</div>';
+    if(output)output.innerHTML='<div class="empty-state">داده کافی یا اتصال خبر و تقویم در دسترس نیست. بعداً دوباره امتحان کن.</div>';
   }finally{
     button.disabled=false;
     button.textContent='تحلیل دوباره';
