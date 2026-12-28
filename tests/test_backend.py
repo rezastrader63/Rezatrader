@@ -271,12 +271,8 @@ class MarketIntelligenceTests(unittest.TestCase):
             previous = price
             price += 0.2
             candles.append({
-                "datetime": str(i),
-                "open": previous,
-                "high": price + 0.1,
-                "low": previous - 0.1,
-                "close": price,
-                "volume": 100 + i
+                "datetime": str(i), "open": previous, "high": price + 0.1,
+                "low": previous - 0.1, "close": price, "volume": 100 + i
             })
         return candles
 
@@ -300,10 +296,10 @@ class MarketIntelligenceTests(unittest.TestCase):
         calendar = {"provider": "test", "events": [], "active_risk_events": [],
                     "trade_pause_recommended": False}
         loader = lambda symbol, interval, count: self.sample_candles()
-        with patch("backend.market_intelligence.news", return_value=news), \\
-             patch("backend.market_intelligence.calendar", return_value=calendar), \\
-             patch("backend.market_intelligence.cross_market", return_value=[]):
-            result = build_intelligence("XAUUSD", loader)
+        with patch("backend.market_intelligence.news", return_value=news):
+            with patch("backend.market_intelligence.calendar", return_value=calendar):
+                with patch("backend.market_intelligence.cross_market", return_value=[]):
+                    result = build_intelligence("XAUUSD", loader)
         self.assertEqual(set(result["timeframes"].keys()), {"5min", "15min", "1h", "4h"})
         self.assertIn(result["directional_bias"], {"BULLISH", "BEARISH", "NEUTRAL"})
         self.assertIn("not probability", result["score_scale"])
@@ -317,9 +313,9 @@ class MarketIntelligenceTests(unittest.TestCase):
         calendar = {"provider": "test", "events": [], "active_risk_events": [{"title": "CPI"}],
                     "trade_pause_recommended": True}
         loader = lambda symbol, interval, count: self.sample_candles()
-        with patch("backend.market_intelligence.news", return_value=news), \\
-             patch("backend.market_intelligence.calendar", return_value=calendar), \\
-             patch("backend.market_intelligence.cross_market", return_value=[]):
-            result = build_intelligence("XAUUSD", loader)
+        with patch("backend.market_intelligence.news", return_value=news):
+            with patch("backend.market_intelligence.calendar", return_value=calendar):
+                with patch("backend.market_intelligence.cross_market", return_value=[]):
+                    result = build_intelligence("XAUUSD", loader)
         self.assertTrue(result["trade_filter"]["news_pause"])
         self.assertFalse(result["trade_filter"]["allow_research_signal"])
