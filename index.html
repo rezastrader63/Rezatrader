@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=4.3">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=4.4">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -55,6 +55,14 @@
   <div class="control-line"><div><b>اسکن خودکار هر ۳۰ دقیقه</b><small>فقط وقتی اپ باز و فعال است؛ سیگنال‌ها را در ژورنال آزمایشی ذخیره می‌کند، نه سفارش واقعی.</small></div><button class="switch" id="autoScanToggle" aria-pressed="false"><i></i></button></div>
   <div id="scannerResults" class="scanner-results"><div class="empty-state">پس از اجرای اسکن، نتیجه نمادها اینجا نمایش داده می‌شود.</div></div>
   <div class="form-actions"><button class="primary-btn compact" id="saveScannerSignals" disabled>ذخیره سیگنال‌های خرید و فروش در ژورنال</button></div>
+</div>
+<div class="surface intelligence-surface">
+ <div class="surface-head"><div><span class="eyebrow">NEWS + MULTI-TIMEFRAME</span><h3>هوش بازار · خبر و تکنیکال</h3></div><span class="tag amber-tag">تحلیل پژوهشی</span></div>
+ <p class="scanner-note">ترکیب روند M15 و H1 با تیتر خبرهای ۲۴ ساعت اخیر. امتیاز جهت‌دار یک شاخص ابتکاری است، نه درصد احتمال موفقیت.</p>
+ <div class="scanner-controls"><label for="intelSymbol">نماد</label><select id="intelSymbol"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option><option>ETHUSD</option><option>BNBUSD</option><option>SOLUSD</option><option>XRPUSD</option><option>TONUSD</option></select><button class="primary-btn" id="runIntelligence">تحلیل خبر و تکنیکال</button></div>
+ <div id="intelStatus" class="scanner-progress" aria-live="polite">برای دریافت تحلیل ترکیبی، نماد را انتخاب و دکمه را بزن.</div>
+ <div id="intelResults" class="intel-results"><div class="empty-state">هنوز تحلیلی دریافت نشده است.</div></div>
+ <p class="scanner-note">منبع تیتر خبر: GDELT. پوشش خبر کامل نیست و تحلیل احساسات تیترها واژه‌محور است. تقویم رسمی رویدادهای اقتصادی و خبر فوری سطح بروکر هنوز به این نسخه متصل نشده‌اند.</p>
 </div>
 <div class="surface ai-lab">
  <div class="surface-head"><div><span class="eyebrow">MULTI-STRATEGY RESEARCH</span><h3>آزمایشگاه چنداستراتژی و Walk-forward</h3></div><span class="tag amber-tag">پژوهشی · بدون معامله زنده</span></div>
@@ -141,6 +149,6 @@
   });
 })();
 </script>
-<script src="app.js?v=4.3"></script>
-<script src="demo-trades.js?v=4.3"></script>
+<script src="app.js?v=4.4"></script>
+<script src="demo-trades.js?v=4.4"></script>
 </body></html>
