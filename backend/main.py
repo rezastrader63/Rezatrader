@@ -512,7 +512,7 @@ def home():
 def health():
     return {
         "status": "ok",
-        "version": "2.1.0",
+        "version": "2.2.0",
         "live_orders": False,
         "providers": {
             "crypto": "nobitex",
