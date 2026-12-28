@@ -95,3 +95,26 @@ test('closing a demo trade records R and broker P/L separately',()=>{
   assert.match(h.get('mt5DemoStats').innerHTML,/100%/);
   assert.match(h.get('mt5DemoStats').innerHTML,/2\.5R/);
 });
+
+test('demo journal refuses missing execution confirmation, oversized lot and duplicate ticket',()=>{
+  const h=harness();
+  const form=h.get('mt5DemoForm');
+  Object.assign(h.get('mt5Symbol'),{value:'EURUSD'});
+  Object.assign(h.get('mt5Direction'),{value:'BUY'});
+  Object.assign(h.get('mt5Volume'),{value:'0.01'});
+  Object.assign(h.get('mt5Entry'),{value:'1.1000'});
+  Object.assign(h.get('mt5Stop'),{value:'1.0950'});
+  Object.assign(h.get('mt5Target'),{value:'1.1100'});
+  Object.assign(h.get('mt5Ticket'),{value:'11223344'});
+  form.listeners.submit({preventDefault(){},target:form});
+  assert.equal(JSON.parse(h.storage.get('rtpro_mt5_demo_trades')||'[]').length,0);
+  h.get('mt5ExecutedConfirm').checked=true;
+  h.get('mt5Volume').value='0.02';
+  form.listeners.submit({preventDefault(){},target:form});
+  assert.equal(JSON.parse(h.storage.get('rtpro_mt5_demo_trades')||'[]').length,0);
+  h.get('mt5Volume').value='0.01';
+  form.listeners.submit({preventDefault(){},target:form});
+  assert.equal(JSON.parse(h.storage.get('rtpro_mt5_demo_trades')||'[]').length,1);
+  form.listeners.submit({preventDefault(){},target:form});
+  assert.equal(JSON.parse(h.storage.get('rtpro_mt5_demo_trades')||'[]').length,1);
+});
