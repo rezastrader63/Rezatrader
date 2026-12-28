@@ -19,6 +19,14 @@ let engine = false;
 let refreshingMarkets = false;
 
 const fa = n => Number(n).toLocaleString('fa-IR');
+const ageLabel = seconds => {
+  if (seconds == null || !Number.isFinite(Number(seconds))) return 'زمان دریافت نامشخص';
+  const age = Math.max(0, Number(seconds));
+  if (age < 30) return 'همین الان';
+  if (age < 60) return 'کمتر از یک دقیقه قبل';
+  if (age < 3600) return fa(Math.floor(age / 60)) + ' دقیقه قبل';
+  return fa(Math.floor(age / 3600)) + ' ساعت قبل';
+};
 
 function toast(t) {
   const e = $('#toast');
@@ -583,16 +591,16 @@ async function refreshQuotes() {
         ? Number(x.price).toLocaleString('en-US', { maximumFractionDigits: 6 })
         : '--';
 
-      let detail = x.status === 'available' || x.status === 'stale'
-        ? 'Twelve Data'
-        : x.status === 'queued'
-          ? 'در صف دریافت قیمت'
-          : 'برای قیمت زنده نیاز به کلید Twelve Data';
+      let detail = x.status === 'available'
+        ? 'Twelve Data · تازه'
+        : x.status === 'stale'
+          ? 'Twelve Data · داده قدیمی'
+          : x.status === 'queued'
+            ? 'در صف دریافت قیمت'
+            : 'برای قیمت زنده نیاز به کلید Twelve Data';
 
       if (x.age_seconds != null) {
-        detail += ' · به‌روزرسانی ' +
-          (x.age_seconds < 60 ? 'کمتر از یک دقیقه قبل' :
-            fa(Math.floor(x.age_seconds / 60)) + ' دقیقه قبل');
+        detail += ' · آخرین دریافت واقعی: ' + ageLabel(x.age_seconds);
       }
       if (x.error && x.price == null) detail = x.error;
 
@@ -635,17 +643,17 @@ async function refreshQuotes() {
     const hasFreshForex = forex.some(item =>
       item.price != null && Number(item.price) > 0 &&
       item.status === 'available' &&
-      (item.age_seconds == null || item.age_seconds <= 900)
+      (item.age_seconds == null || item.age_seconds <= (item.refresh_interval_seconds || 900) * 2)
     );
     const hasLiveQuotes = crypto.some(item => item.price != null && Number(item.price) > 0) || hasFreshForex;
     setProviderStatus(hasFreshForex, hasFreshForex ? 'قیمت فارکس دریافت شد' : 'قیمت تازه فارکس در دسترس نیست');
     setFeedStatus(hasLiveQuotes, hasLiveQuotes ? 'داده معتبر دریافت شد' : 'قیمت تازه در دسترس نیست');
     if (status) {
+      const gold = forex.find(item => item.symbol === 'XAUUSD');
       status.textContent =
-        'آخرین به‌روزرسانی: ' +
-        new Date().toLocaleTimeString('fa-IR') +
-        ' · رمزارز: ' + fa(crypto.length) +
-        ' · فارکس: ' + fa(forex.length);
+        'پاسخ سرور: ' + new Date((data.server_time || Date.now()/1000) * 1000).toLocaleTimeString('fa-IR') +
+        ' · سن قیمت طلا: ' + (gold ? ageLabel(gold.age_seconds) : 'در دسترس نیست') +
+        ' · رمزارز: ' + fa(crypto.length) + ' · فارکس: ' + fa(forex.length);
     }
 
   } catch (e) {
