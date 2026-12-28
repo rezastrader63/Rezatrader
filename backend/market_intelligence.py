@@ -169,7 +169,7 @@ def calendar(s):
               "confidence":e.get("confidence"),"minutes_to_event":round(mins,1),"risk_window_active":hot}
             events.append(row)
             if hot:active.append(row)
-        events.sort(key=lambda x:x["timestamp"])
+        events.sort(key=lambda x: (x["timestamp"] < now, abs(x["timestamp"] - now)))
         return {"provider":"ShowMyTrades Economic Calendar","attribution":payload.get("attribution"),"server_time":now,
           "generated_at":payload.get("generated_at"),"currencies":cc.split(","),"events":events[:30],
           "active_risk_events":active,"trade_pause_recommended":bool(active),
