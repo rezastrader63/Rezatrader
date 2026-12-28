@@ -43,3 +43,10 @@
 - Return server time, last successful provider timestamp, quote age, per-symbol refresh interval and stale status from the market catalog.
 - Show the actual age of the provider quote separately from the time the app received an API response; stale quotes are visibly labeled.
 - This remains a delayed polling reference feed, not broker streaming or a direct MT5 quote connection. Provider quotas and outages still apply.
+
+
+## 4.4.0
+- Added a research-only market intelligence endpoint combining M15/H1 technical context with GDELT headlines from the previous 24 hours.
+- Added transparent heuristic directional scoring, timeframe agreement, support/resistance context, and headline sentiment hints.
+- Clearly labels the score as non-probabilistic; no broker execution or live orders.
+- News coverage and headline sentiment are incomplete and are not a substitute for an official economic calendar.
