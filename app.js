@@ -1008,7 +1008,7 @@ async function runMarketIntelligence(){
     const scenario=result.scenario_levels;
     const levelHtml=scenario?'<div class="intel-card"><b>سناریوی قیمت بر اساس ATR</b><p>ورود مرجع: '+fa(scenario.reference_entry)+'<br>حد ضرر سناریویی: '+fa(scenario.stop_loss_scenario)+
       '<br>هدف اول: '+fa(scenario.target_1)+' · هدف دوم: '+fa(scenario.target_2)+'</p><small>'+escapeHtml(scenario.basis)+'</small></div>':'';
-    const riskText=filter.news_pause?'هشدار: پنجره خبر پرریسک فعال است.':filter.allow_research_signal?'فیلترهای پایه پژوهشی عبور کرده‌اند، نه تأیید معامله واقعی.':'فعلاً شرایط کافی برای تأیید سیگنال پژوهشی وجود ندارد.';
+    const riskText=filter.calendar_unavailable?'تقویم اقتصادی در دسترس نیست؛ تا بازیابی آن از سیگنال جدید صرف‌نظر کن.':filter.news_pause?'هشدار: پنجره خبر پرریسک فعال است.':filter.allow_research_signal?'فیلترهای پایه پژوهشی عبور کرده‌اند، نه تأیید معامله واقعی.':'فعلاً شرایط کافی برای تأیید سیگنال پژوهشی وجود ندارد.';
     if(status)status.textContent='تحلیل '+symbol+' · '+new Date(result.generated_at).toLocaleString('fa-IR')+' · '+agreement;
     if(output)output.innerHTML='<div class="intel-summary"><b>'+escapeHtml(bias)+'</b><span>امتیاز جهت‌دار: '+fa(result.directional_score)+' · این عدد درصد احتمال نیست.</span></div>'+
       '<div class="intel-filter '+(filter.news_pause?'risk':'')+'">'+escapeHtml(riskText)+(filter.reasons?.length?'<small>'+escapeHtml(filter.reasons.join('، '))+'</small>':'')+'</div>'+
