@@ -148,7 +148,12 @@ def news(s):
 
 
 def currencies(s):
-    return list(dict.fromkeys([s[:3],s[3:]])) if len(s)==6 else ["USD"]
+    supported = {"USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "CNY"}
+    if s == "XAUUSD" or s.endswith("USD") and s[:3] not in supported:
+        return ["USD"]
+    if len(s) == 6 and s[:3] in supported and s[3:] in supported:
+        return [s[:3], s[3:]]
+    return ["USD"]
 
 
 def calendar(s):
