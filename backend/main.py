@@ -7,6 +7,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from backend.strategy_engine import walk_forward, strategy_signal
+from backend.market_intelligence import build_intelligence
 
 app = FastAPI(title="Reza Trader API", version="2.1.0")
 
@@ -824,3 +825,9 @@ def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     result.update({"symbol": symbol.upper(), "interval": interval})
     return result
+
+
+@app.get("/api/intelligence/{symbol}")
+def market_intelligence_endpoint(symbol: str):
+    """News-aware multi-timeframe market context; research only, no orders."""
+    return build_intelligence(symbol, get_candles)
