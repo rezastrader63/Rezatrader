@@ -70,3 +70,8 @@
 - Limited this initial demo workflow to 0.01 lots, two open journal positions total, and one open position per symbol.
 - Improved safety: unavailable economic calendar data now blocks scanner BUY/SELL output and returns WAIT.
 - No MT5 terminal bridge, broker order transmission, background execution, or live trading was added.
+
+
+## 5.2.0
+- Added a four-step iPhone MetaTrader 5 demo execution checklist to the prepared order ticket.
+- Bumped the PWA asset cache to ensure the new order workflow and instructions replace older installed files.
