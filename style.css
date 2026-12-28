@@ -79,3 +79,13 @@ footer{display:flex;justify-content:space-between;padding:20px 25px 28px;color:#
 .intel-news li small{display:block;direction:ltr;text-align:right}
 .intel-warning{font-size:.82rem;line-height:1.9;color:var(--muted)}
 @media(max-width:560px){.intel-grid{grid-template-columns:1fr}.intel-summary{align-items:flex-start;flex-direction:column}}
+
+/* Unified Reza Trader 5.0 intelligence */
+.intel-filter{padding:12px 14px;border:1px solid var(--border);border-radius:12px;line-height:1.8;background:var(--surface-2,rgba(255,255,255,.03))}
+.intel-filter small{display:block;color:var(--muted);margin-top:5px}
+.intel-filter.risk,.intel-alert{border-color:rgba(220,90,65,.5);color:var(--danger,#d66);background:rgba(220,90,65,.08);padding:10px;border-radius:10px}
+.intel-cross{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.88rem;flex-wrap:wrap}
+.intel-cross:last-child{border-bottom:0}
+.intel-cross span{color:var(--muted)}
+.intel-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#forecastHistory p{line-height:1.8}
