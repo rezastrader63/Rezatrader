@@ -50,3 +50,13 @@
 - Added transparent heuristic directional scoring, timeframe agreement, support/resistance context, and headline sentiment hints.
 - Clearly labels the score as non-probabilistic; no broker execution or live orders.
 - News coverage and headline sentiment are incomplete and are not a substitute for an official economic calendar.
+
+
+## 5.0.0
+- Unified the market intelligence view across M5, M15, H1 and H4.
+- Added EMA 9/20/50/200, RSI, MACD, Bollinger Bands, ADX, ATR, stochastic context, support/resistance, pivot, Fibonacci levels, candle-pattern hints and volume when supplied by the feed.
+- Added GDELT headlines and a public high/medium-impact economic calendar for USD, EUR, GBP, JPY, AUD, NZD, CAD, CHF and CNY.
+- Added an economic-news pause filter to scanner signals; if the calendar cannot be reached, scanner output is conservatively set to WAIT.
+- Added cached one-hour cross-market correlation context for selected major instruments.
+- Added four-hour forecast journaling and later evaluation against the current quote. Accuracy is only descriptive until a large sample accumulates.
+- Preserved walk-forward backtesting, paper-trade journaling and manual risk sizing. No live orders or broker connection.
