@@ -212,22 +212,23 @@ def build_intelligence(symbol,loader):
     cross=cached("cross:"+s,900,lambda: cross_market(s,loader))
     valid=[x for x in tf.values() if x];score=sum(max(-6,min(6,x["score"])) for x in valid)+max(-2,min(2,int(n.get("sentiment_hint_score",0))))
     bias="BULLISH" if score>=4 else "BEARISH" if score<=-4 else "NEUTRAL"
-    agree=bool(valid) and len({x["direction"] for x in valid})==1
+    agree=len(valid)==4 and len({x["direction"] for x in valid})==1
     ref=tf.get("1h") or tf.get("15min") or (valid[0] if valid else None)
     levels=None
     if ref and ref.get("atr14") and bias!="NEUTRAL":
         p=ref["last_price"];d=1 if bias=="BULLISH" else -1;a=ref["atr14"]
         levels={"reference_entry":p,"stop_loss_scenario":p-d*1.5*a,"target_1":p+d*1.5*a,"target_2":p+d*2.5*a,"basis":"ATR14 تایم‌فریم مرجع؛ سناریو، نه سفارش"}
-    pause=bool(cal.get("trade_pause_recommended"));reasons=[]
+    pause=bool(cal.get("trade_pause_recommended"));calendar_unknown=cal.get("status")=="UNAVAILABLE";reasons=[]
     if not valid:reasons.append("داده کندلی کافی نیست")
     if not agree:reasons.append("تایم‌فریم‌ها هم‌جهت نیستند")
     if pause:reasons.append("رویداد اقتصادی مهم در پنجره ریسک")
+    if calendar_unknown:reasons.append("تقویم اقتصادی در دسترس نیست؛ سیگنال باید متوقف بماند")
     if n.get("sentiment") not in ("MIXED","UNAVAILABLE",bias):reasons.append("جهت تیتر خبر با تمایل کلی هم‌خوان نیست")
     if not n.get("article_count"):reasons.append("خبر قابل‌دریافت نیست")
     return {"engine_version":"5.0.0","symbol":s,"generated_at":datetime.now(timezone.utc).isoformat(),
       "directional_bias":bias,"directional_score":score,"score_scale":"heuristic score, not probability",
       "timeframes":tf,"news":n,"economic_calendar":cal,"cross_market":cross,"scenario_levels":levels,
-      "trade_filter":{"allow_research_signal":bool(valid) and agree and not pause,"live_orders":False,"news_pause":pause,"reasons":reasons},
+      "trade_filter":{"allow_research_signal":bool(valid) and agree and not pause and not calendar_unknown,"live_orders":False,"news_pause":pause,"calendar_unavailable":calendar_unknown,"reasons":reasons},
       "timeframe_agreement":agree,"data_errors":errors,
       "important_warning":"امتیاز جهت‌دار، احتمال آماری کالیبره‌شده نیست. پیش‌بینی قطعی وجود ندارد و قیمت این منبع ممکن است با بروکر متفاوت باشد.",
       "live_orders":False}
