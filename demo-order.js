@@ -25,7 +25,7 @@
     const results=window.RezaTraderDemo?.getScannerResults?.()||[];
     const r=results[Number(index)];
     if(!r||!['BUY','SELL'].includes(r.direction)||r.paper_test_eligible!==true||
-       r.news_filter?.status!=='available'||r.news_filter?.blocked){
+       r.news_filter?.status!=='available'||r.news_filter?.blocked||r.quote_validation?.status!=='accepted'){
       notify('این نتیجه مجاز به آماده‌سازی سفارش دمو نیست؛ فیلتر خبر و آزمون تاریخی باید تأیید شده باشند.');
       return;
     }
