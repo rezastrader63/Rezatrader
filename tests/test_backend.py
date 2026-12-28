@@ -74,9 +74,10 @@ class MarketResilienceTests(unittest.TestCase):
         gold = next(item for item in result["markets"] if item["symbol"] == "XAUUSD")
         self.assertEqual(gold["price"], 2300.0)
 
-    def test_forex_refresh_prioritizes_core_symbols_and_respects_budget(self):
+    def test_forex_refresh_prioritizes_gold_and_respects_per_group_intervals(self):
         with patch.object(main, "TWELVEDATA_API_KEY", "test-key"), \
-             patch.object(main, "FOREX_CORE_NEXT_REFRESH", 0), \
+             patch.object(main, "FOREX_GOLD_NEXT_REFRESH", 0), \
+             patch.object(main, "FOREX_MAJOR_NEXT_REFRESH", 0), \
              patch.object(main, "FOREX_ROTATION_NEXT_REFRESH", 0), \
              patch.object(main, "FOREX_ROTATION_INDEX", 0), \
              patch.object(main, "FOREX_PRICE_CACHE", {}), \
@@ -89,15 +90,38 @@ class MarketResilienceTests(unittest.TestCase):
             main.refresh_forex_prices()
             self.assertEqual(request.call_count, 8)
 
+        # At five minutes, only gold is refreshed; major FX and rotation stay inside their intervals.
         with patch.object(main, "TWELVEDATA_API_KEY", "test-key"), \
-             patch.object(main, "FOREX_CORE_NEXT_REFRESH", 1900), \
+             patch.object(main, "FOREX_GOLD_NEXT_REFRESH", 1300), \
+             patch.object(main, "FOREX_MAJOR_NEXT_REFRESH", 2800), \
              patch.object(main, "FOREX_ROTATION_NEXT_REFRESH", 4600), \
              patch.object(main, "FOREX_ROTATION_INDEX", 4), \
              patch.object(main, "FOREX_PRICE_CACHE", {}), \
-             patch.object(main.time, "time", return_value=1900), \
+             patch.object(main.time, "time", return_value=1600), \
              patch.object(main, "get_json", return_value={"price": "1.25"}) as request:
             main.refresh_forex_prices()
-            self.assertEqual(request.call_count, 4)
+            self.assertEqual(request.call_count, 1)
+
+    def test_market_catalog_exposes_quote_age_and_refresh_interval(self):
+        cached = {
+            "XAUUSD": {
+                "price": 3606.0,
+                "updated_at": 1000,
+                "status": "available",
+                "error": None,
+            }
+        }
+        with patch.object(main, "crypto_catalog", return_value=[]), \
+             patch.object(main, "refresh_forex_prices"), \
+             patch.object(main, "FOREX_PRICE_CACHE", cached), \
+             patch.object(main, "TWELVEDATA_API_KEY", "test-key"), \
+             patch.object(main.time, "time", return_value=1300):
+            result = main.markets()
+        gold = next(item for item in result["markets"] if item["symbol"] == "XAUUSD")
+        self.assertEqual(gold["age_seconds"], 300)
+        self.assertEqual(gold["refresh_interval_seconds"], 300)
+        self.assertEqual(gold["status"], "available")
+        self.assertEqual(result["server_time"], 1300)
 
     def test_health_never_enables_live_orders(self):
         result = main.health()
