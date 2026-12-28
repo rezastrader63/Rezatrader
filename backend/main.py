@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.strategy_engine import walk_forward, strategy_signal
 from backend.market_intelligence import build_intelligence
 
-app = FastAPI(title="Reza Trader API", version="2.1.0")
+app = FastAPI(title="Reza Trader API", version="2.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -361,7 +361,8 @@ def get_candles(symbol, interval="15min", outputsize=100):
                 "open": float(item["open"]),
                 "high": float(item["high"]),
                 "low": float(item["low"]),
-                "close": float(item["close"])
+                "close": float(item["close"]),
+                "volume": float(item.get("volume") or 0)
             })
         except (KeyError, TypeError, ValueError):
             continue
@@ -501,7 +502,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "2.1.0",
+        "version": "2.2.0",
         "live_orders": False
     }
 
@@ -829,5 +830,5 @@ def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4
 
 @app.get("/api/intelligence/{symbol}")
 def market_intelligence_endpoint(symbol: str):
-    """News-aware multi-timeframe market context; research only, no orders."""
+    """Unified multi-factor market context; research only, no orders."""
     return build_intelligence(symbol, get_candles)
