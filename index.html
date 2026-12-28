@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=5.0">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=5.1">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -100,22 +100,29 @@
  <div id="paperSummary" class="info-card"><b>آزمون کاغذی</b><p>هنوز معامله آزمایشی بسته‌شده‌ای ثبت نشده است.</p></div>
  <div class="form-actions"><button class="primary-btn compact" id="updatePaperTrades">به‌روزرسانی نتیجه معاملات آزمایشی</button></div>
  <div class="section-title slim"><div><span class="eyebrow">MT5 DEMO LOG</span><h2>معاملات دمو MetaTrader 5</h2><p>ثبت دستی معاملات انجام‌شده در حساب MetaQuotes-Demo؛ این فرم هیچ سفارشی به بروکر نمی‌فرستد.</p></div></div>
- <div class="surface form-surface mt5-demo-panel">
-  <div class="status-line"><span class="status-led off"></span><span>سرور ثبت‌شده</span><b>MetaQuotes-Demo · دستی</b></div>
+ <div id="demoOrderPreview" class="surface demo-order-preview" hidden>
+  <div class="surface-head"><div><span class="eyebrow">DEMO ORDER TICKET</span><h3>سفارش آماده‌شده برای MT5</h3></div><span class="tag amber-tag">ارسال دستی</span></div>
+  <p class="scanner-note">قیمت ورود مرجع از فید مستقل بازار است و قیمت بروکر نیست. در MT5 نماد و قیمت زنده را بررسی کن و حد ضرر/سود را با شرایط همان نماد تطبیق بده.</p>
+  <div id="demoOrderPreviewDetails" class="demo-order-grid"></div>
+  <div class="form-actions"><button type="button" class="primary-btn compact" id="copyDemoOrder">کپی مشخصات سفارش</button><button type="button" class="text-btn" id="cancelDemoOrder">لغو آماده‌سازی</button></div>
+</div>
+<div class="surface form-surface mt5-demo-panel">
+  <div class="status-line"><span class="status-led off"></span><span>حساب موردنظر</span><b>MetaQuotes-Demo · اجرای دستی در MT5 آیفون</b></div>
   <form id="mt5DemoForm">
    <div class="form-grid">
     <div><label for="mt5Symbol">نماد دقیق بروکر</label><input id="mt5Symbol" list="mt5Symbols" value="XAUUSD" required placeholder="مثلاً XAUUSD.a"><datalist id="mt5Symbols"><option value="XAUUSD"><option value="EURUSD"><option value="GBPUSD"><option value="USDJPY"><option value="BTCUSD"><option value="ETHUSD"></datalist></div>
     <div><label for="mt5Direction">جهت</label><select id="mt5Direction"><option value="BUY">خرید</option><option value="SELL">فروش</option></select></div>
-    <div><label for="mt5Volume">حجم (لات)</label><input id="mt5Volume" type="number" min="0.01" step="0.01" value="0.01" required></div>
-    <div><label for="mt5Ticket">شماره سفارش MT5 (اختیاری)</label><input id="mt5Ticket" inputmode="numeric" placeholder="Ticket"></div>
+    <div><label for="mt5Volume">حجم (لات، سقف این مرحله)</label><input id="mt5Volume" type="number" min="0.01" max="0.01" step="0.01" value="0.01" required></div>
+    <div><label for="mt5Ticket">شماره سفارش/پوزیشن MT5</label><input id="mt5Ticket" inputmode="numeric" pattern="[0-9]{5,}" placeholder="Ticket پس از اجرا" required></div>
     <div><label for="mt5Timeframe">تایم‌فریم</label><select id="mt5Timeframe"><option>M5</option><option selected>M15</option><option>M30</option><option>H1</option><option>H4</option></select></div>
     <div><label for="mt5Strategy">استراتژی</label><select id="mt5Strategy"><option>Trend Pullback</option><option>Donchian Breakout</option><option>RSI/Bollinger Reversion</option><option>Manual / Other</option></select></div>
     <div><label for="mt5Currency">ارز حساب</label><input id="mt5Currency" maxlength="6" value="USD" placeholder="USD"></div>
-    <div><label for="mt5Entry">قیمت ورود واقعی</label><input id="mt5Entry" type="number" step="any" inputmode="decimal" required></div>
+    <div><label for="mt5Entry">قیمت اجرای واقعی در MT5</label><input id="mt5Entry" type="number" step="any" inputmode="decimal" placeholder="قیمت Fill در MT5" required></div>
     <div><label for="mt5Stop">حد ضرر</label><input id="mt5Stop" type="number" step="any" inputmode="decimal" required></div>
     <div><label for="mt5Target">حد سود</label><input id="mt5Target" type="number" step="any" inputmode="decimal" required></div>
    </div>
-   <div class="form-actions"><span class="subtle">ابتدا سفارش را در MT5 آیفون ثبت کن، سپس اینجا ثبتش کن.</span><button class="primary-btn" type="submit">ثبت معامله باز</button></div>
+   <label class="demo-confirm-line"><input id="mt5ExecutedConfirm" type="checkbox" required><span>تأیید می‌کنم این سفارش را واقعاً در حساب <b>MetaQuotes-Demo</b> اجرا کرده‌ام و شماره سفارش و قیمت اجرا متعلق به همان معامله است.</span></label>
+   <div class="form-actions"><span class="subtle">بدون شماره سفارش و تأیید اجرای واقعی، رکورد ثبت نمی‌شود.</span><button class="primary-btn" type="submit">ثبت اجرای تأییدشده در ژورنال</button></div>
   </form>
  </div>
  <div class="surface mt5-demo-panel"><div class="surface-head"><div><span class="eyebrow">DEMO PERFORMANCE</span><h3>عملکرد معاملات ثبت‌شده</h3></div><div class="demo-tools"><button class="text-btn" id="mt5DemoExport">خروجی CSV</button><button class="text-btn" id="mt5DemoBackup">پشتیبان JSON</button><button class="text-btn" id="mt5DemoRestoreButton">بازیابی JSON</button><input id="mt5DemoRestoreFile" type="file" accept="application/json,.json" hidden></div></div><p class="subtle">نتیجه R بر اساس حرکت قیمت و فاصله حد ضرر است و هزینه‌های بروکر را شامل نمی‌شود. سود/زیان خالص را جداگانه از MT5 وارد کن.</p><div id="mt5DemoStats" class="mt5-demo-stats"></div><div id="mt5DemoList" class="mt5-demo-list"></div></div>
@@ -128,7 +135,7 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 5.0 · تحلیل چندعاملی و حساب آزمایشی، بدون اجرای زنده</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 5.1 · میز سفارش دمو و تحلیل چندعاملی، بدون اجرای خودکار</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -149,6 +156,7 @@
   });
 })();
 </script>
-<script src="app.js?v=5.0"></script>
-<script src="demo-trades.js?v=5.0"></script>
+<script src="app.js?v=5.1"></script>
+<script src="demo-order.js?v=5.1"></script>
+<script src="demo-trades.js?v=5.1"></script>
 </body></html>
