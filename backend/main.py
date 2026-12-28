@@ -839,16 +839,20 @@ def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4
     try:
         calendar_data = economic_calendar(symbol)
         active_events = calendar_data.get("active_risk_events", [])
+        calendar_unavailable = calendar_data.get("status") == "UNAVAILABLE"
+        blocked = bool(active_events) or calendar_unavailable
         result["news_filter"] = {
-            "status": "available",
-            "blocked": bool(active_events),
+            "status": "unavailable" if calendar_unavailable else "available",
+            "blocked": blocked,
             "active_events": active_events,
-            "provider": calendar_data.get("provider")
+            "provider": calendar_data.get("provider"),
+            "reason": calendar_data.get("error") if calendar_unavailable else None
         }
-        if active_events:
+        if blocked:
             result["original_direction"] = result.get("direction")
             result["direction"] = "WAIT"
-            result["reason"] = (str(result.get("reason") or "") + "; توقف به علت خبر اقتصادی مهم").strip("; ")
+            reason = "تقویم اقتصادی در دسترس نیست" if calendar_unavailable else "توقف به علت خبر اقتصادی مهم"
+            result["reason"] = (str(result.get("reason") or "") + "; " + reason).strip("; ")
     except Exception:
         result["original_direction"] = result.get("direction")
         result["direction"] = "WAIT"
