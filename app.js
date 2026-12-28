@@ -969,6 +969,7 @@ async function runMarketIntelligence(){
     const symbol=$('#intelSymbol')?.value||'XAUUSD';
     const result=await api('/api/intelligence/'+encodeURIComponent(symbol));
     latestIntelligence=result;
+    const fmt=value=>value==null||!Number.isFinite(Number(value))?'—':fa(value);
     const directionName={BULLISH:'تمایل صعودی',BEARISH:'تمایل نزولی',NEUTRAL:'خنثی'};
     const sentimentName={BULLISH:'مثبت',BEARISH:'منفی',MIXED:'ترکیبی',UNAVAILABLE:'در دسترس نیست'};
     const tfName={'5min':'M5','15min':'M15','1h':'H1','4h':'H4'};
@@ -977,14 +978,14 @@ async function runMarketIntelligence(){
       const macd=d.macd?fa(d.macd.histogram):'—';
       const bb=d.bollinger?'پایین '+fa(d.bollinger.lower)+' · بالا '+fa(d.bollinger.upper):'—';
       return '<div class="intel-card"><b>'+tfName[tf]+' · '+escapeHtml(directionName[d.direction]||d.direction)+'</b>'+
-        '<p>قیمت بسته‌شدن: '+fa(d.last_price)+'<br>RSI: '+(d.rsi14==null?'—':fa(d.rsi14))+' · ADX: '+(d.adx14==null?'—':fa(d.adx14))+
-        '<br>EMA20/50/200: '+fa(d.ema20)+' / '+fa(d.ema50)+' / '+fa(d.ema200)+
+        '<p>قیمت بسته‌شدن: '+fmt(d.last_price)+'<br>RSI: '+(d.rsi14==null?'—':fmt(d.rsi14))+' · ADX: '+(d.adx14==null?'—':fmt(d.adx14))+
+        '<br>EMA20/50/200: '+fmt(d.ema20)+' / '+fmt(d.ema50)+' / '+fmt(d.ema200)+
         '<br>MACD histogram: '+macd+'<br>باند بولینگر: '+bb+
-        '<br>ATR14: '+fa(d.atr14)+' · Stochastic K: '+(d.stochastic?fa(d.stochastic.k):'—')+
-        '<br>حمایت/مقاومت: '+fa(d.support_20)+' / '+fa(d.resistance_20)+' · Pivot: '+fa(d.pivot)+
-        '<br>فیبوناچی ۳۸٫۲/۵۰/۶۱٫۸: '+fa(d.fibonacci_100bar?.['0.382'])+' / '+fa(d.fibonacci_100bar?.['0.5'])+' / '+fa(d.fibonacci_100bar?.['0.618'])+
+        '<br>ATR14: '+fmt(d.atr14)+' · Stochastic K: '+(d.stochastic?fmt(d.stochastic.k):'—')+
+        '<br>حمایت/مقاومت: '+fmt(d.support_20)+' / '+fmt(d.resistance_20)+' · Pivot: '+fmt(d.pivot)+
+        '<br>فیبوناچی ۳۸٫۲/۵۰/۶۱٫۸: '+fmt(d.fibonacci_100bar?.['0.382'])+' / '+fmt(d.fibonacci_100bar?.['0.5'])+' / '+fmt(d.fibonacci_100bar?.['0.618'])+
         '<br>الگوی کندلی: '+escapeHtml(d.candle_pattern||'—')+
-        (d.volume?' <br>حجم نسبی: '+fa(d.volume.relative):'')+'</p>'+
+        (d.volume?' <br>حجم نسبی: '+fmt(d.volume.relative):'')+'</p>'+
         '<small>'+escapeHtml((d.reasons||[]).join('، '))+'</small></div>';
     }).join('');
     const news=result.news||{};
