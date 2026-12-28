@@ -1,6 +1,6 @@
 # Reza Trader
 
-A Persian, right-to-left, mobile-first trading research PWA. **Target frontend version: 4.1 candidate · target API version: 2.0.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list and [MT5 demo test plan](docs/DEMO_TEST_PLAN.md) for the manual test process. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
+A Persian, right-to-left, mobile-first trading research PWA. **Target frontend version: 4.1 candidate · target API version: 2.1.0.** See [CHANGELOG.md](CHANGELOG.md) for the consolidated feature list and [MT5 demo test plan](docs/DEMO_TEST_PLAN.md) for the manual test process. The application is designed for market observation and technical analysis only. **Live order execution is intentionally not implemented.**
 
 ## Current architecture
 
@@ -37,7 +37,7 @@ Supported candle intervals: `1min`, `5min`, `15min`, `30min`, `1h`, `4h`, `1day`
 
 ## Important limitations
 
-- Forex/gold quote refresh prioritizes XAUUSD, EURUSD, GBPUSD and USDJPY every 15 minutes; four secondary pairs rotate hourly to reserve provider credits for historical candle research. Other pairs may therefore be stale for several hours.
+- Forex/gold quote refresh prioritizes XAUUSD every 5 minutes, EURUSD/GBPUSD/USDJPY every 30 minutes, and four secondary pairs per hour. This is a conservative polling schedule, not a streaming feed; Twelve Data plan limits, service sleep, provider delays and failed requests can still make quotes stale. Each market row displays the age of the last successful provider fetch, separately from the time the app last contacted the API.
 - Crypto prices are quoted against USDT, not a guaranteed USD conversion. The displayed value can differ from a broker's USD quote.
 - Provider delays, outages, rate limits and regional network restrictions can make prices or candles unavailable. The API isolates a Nobitex catalog failure so forex/gold data can still be returned, and the UI must show unavailable data rather than invent a price.
 - The current engine is adaptive rule-based research, not a trained machine-learning model or online self-modifying strategy. It compares trend pullback, Donchian breakout and RSI/Bollinger mean-reversion candidates. Candidate selection now uses a risk-adjusted score; trend pullbacks require a touch-and-reclaim of the fast EMA, and mean reversion is blocked in strong EMA trend regimes. Parameters are selected on earlier candles and tested on later, non-overlapping walk-forward blocks. The score and historical results are not a probability of profit; small samples, market regime changes and imperfect candle data can still create misleading results.
