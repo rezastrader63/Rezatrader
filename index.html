@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=4.2">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=4.3">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -18,7 +18,7 @@
 <nav class="nav" aria-label="بخش‌ها">
 <button class="nav-item active" data-tab="home"><span>◫</span>خانه</button>
 <button class="nav-item" data-tab="markets"><span>⌁</span>بازارها</button>
-<button class="nav-item" data-tab="signals"><span>⌖</span>تحلیل</button>
+<button class="nav-item" data-tab="signals"><span>⌖</span>سیگنال‌ها</button>
 <button class="nav-item" data-tab="risk"><span>◈</span>ریسک</button>
 <button class="nav-item" data-tab="journal"><span>▤</span>ژورنال</button>
 <button class="nav-item" data-tab="settings"><span>⚙</span>تنظیمات</button>
@@ -39,7 +39,7 @@
    <button class="stop-button" id="killSwitch">■ توقف اضطراری نمایشی</button>
   </div>
  </div>
- <div class="surface quick-panel"><div><span class="eyebrow">QUICK ACTION</span><h3>شروع یک تحلیل جدید</h3><p>سناریوی معاملاتی خود را ثبت کن و بعداً در ژورنال بررسی کن.</p></div><button class="primary-btn" data-goto="signals">ثبت تحلیل <span>←</span></button></div>
+ <div class="surface quick-panel"><div><span class="eyebrow">QUICK ACTION</span><h3>مشاهده سیگنال‌های بازار</h3><p>سناریوی معاملاتی خود را ثبت کن و بعداً در ژورنال بررسی کن.</p></div><button class="primary-btn" data-goto="signals">مشاهده سیگنال‌ها <span>←</span></button></div>
 </section>
 <section id="markets" class="page">
  <div class="section-title"><div><span class="eyebrow">MARKET WATCH</span><h2>بازارها</h2><p>قیمت‌ها از سرویس متصل‌شده دریافت می‌شوند.</p></div><button class="primary-btn compact" id="refreshQuotes">↻ به‌روزرسانی</button></div>
@@ -47,8 +47,8 @@
  <div class="info-card"><b>درباره قیمت‌ها</b><p>رمزارزها از بازارهای USDT نوبیتکس و فارکس و طلا از Twelve Data دریافت می‌شوند. برای حفظ سهمیه Twelve Data، طلا هر ۵ دقیقه، سه جفت‌ارز اصلی هر ۳۰ دقیقه و سایر جفت‌ارزها در دسته‌های چهارتایی ساعتی تازه می‌شوند. سن واقعی آخرین دریافت از منبع کنار هر قیمت نمایش داده می‌شود؛ این فید استریم لحظه‌ای بروکر نیست. قیمت مرجع ممکن است با قیمت بروکر متفاوت باشد.</p></div>
 </section>
 <section id="signals" class="page">
- <div class="section-title"><div><span class="eyebrow">TRADE SETUP</span><h2>تحلیل بازار</h2><p>تحلیل الگوریتمی از داده کندل، فقط برای بررسی و حساب آزمایشی.</p></div></div><div class="surface scanner-surface">
-  <div class="surface-head"><div><span class="eyebrow">MARKET SCANNER</span><h3>اسکن چندنمادی بازار</h3></div><span class="tag muted-tag">اجرای دستی · دمو</span></div>
+ <div class="section-title"><div><span class="eyebrow">TRADE SETUP</span><h2>سیگنال‌ها و تحلیل بازار</h2><p>اسکن چندنمادی، سیگنال خرید و فروش و بررسی سناریوها در حساب آزمایشی.</p></div></div><div class="surface scanner-surface">
+  <div class="surface-head"><div><span class="eyebrow">MARKET SCANNER</span><h3>سیگنال‌های معاملاتی و اسکن بازار</h3></div><span class="tag muted-tag">اجرای دستی · دمو</span></div>
   <p class="scanner-note">هر نماد با موتور چنداستراتژی و فیلتر Walk-forward بررسی می‌شود. برای کنترل سهمیه سرویس داده، هر بار حداکثر ۴ نماد اسکن می‌شود. اگر آزمون تاریخی کیفیت کافی نداشته باشد، خروجی WAIT خواهد بود.</p>
   <div class="scanner-controls"><label for="scannerInterval">تایم‌فریم اسکن</label><select id="scannerInterval"><option value="5min">M5</option><option value="15min" selected>M15</option><option value="30min">M30</option><option value="1h">H1</option><option value="4h">H4</option></select><button class="primary-btn" id="runScanner">شروع اسکن واچ‌لیست</button></div>
   <div id="scannerProgress" class="scanner-progress" aria-live="polite">هنوز اسکن انجام نشده است.</div>
@@ -120,7 +120,7 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 4.2 · حساب آزمایشی، بدون اجرای زنده</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 4.3 · حساب آزمایشی، بدون اجرای زنده</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -141,6 +141,6 @@
   });
 })();
 </script>
-<script src="app.js?v=4.2"></script>
-<script src="demo-trades.js?v=4.2"></script>
+<script src="app.js?v=4.3"></script>
+<script src="demo-trades.js?v=4.3"></script>
 </body></html>
