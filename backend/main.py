@@ -827,6 +827,105 @@ def ai_walk_forward_endpoint(symbol: str, interval: str = "15min", cost_bps: flo
     return result
 
 
+def _validate_and_anchor_signal_quote(result, history, symbol, interval):
+    """Anchor a research setup to a freshly requested provider quote, never a stale candle close."""
+    interval_seconds = {
+        "1min": 60, "5min": 300, "15min": 900, "30min": 1800,
+        "1h": 3600, "4h": 14400, "1day": 86400
+    }.get(interval)
+    if not interval_seconds or not history:
+        result["original_direction"] = result.get("direction")
+        result["direction"] = "WAIT"
+        result["reason"] = (str(result.get("reason") or "") + "; زمان آخرین کندل قابل اعتبارسنجی نیست").strip("; ")
+        return result
+
+    latest = history[-1]
+    try:
+        candle_time = datetime.fromisoformat(str(latest["datetime"]).replace(" ", "T"))
+        if candle_time.tzinfo is None:
+            candle_time = candle_time.replace(tzinfo=timezone.utc)
+        else:
+            candle_time = candle_time.astimezone(timezone.utc)
+        candle_age = max(0.0, time.time() - (candle_time + timedelta(seconds=interval_seconds)).timestamp())
+    except (KeyError, TypeError, ValueError):
+        candle_age = float("inf")
+
+    if candle_age > interval_seconds * 2:
+        result["original_direction"] = result.get("direction")
+        result["direction"] = "WAIT"
+        result["reason"] = (str(result.get("reason") or "") + "; داده کندل بیش از حد قدیمی است").strip("; ")
+        result["quote_validation"] = {"status": "blocked", "reason": "stale_or_unparseable_candle", "candle_age_seconds": None if not isfinite(candle_age) else round(candle_age, 1)}
+        return result
+
+    try:
+        live = quote(symbol)
+        live_price = float(live.get("price"))
+        if not isfinite(live_price) or live_price <= 0:
+            raise ValueError("Invalid quote")
+        provider_age = live.get("age_seconds")
+        if provider_age is not None and float(provider_age) > 20:
+            raise ValueError("Provider quote is stale")
+    except Exception:
+        result["original_direction"] = result.get("direction")
+        result["direction"] = "WAIT"
+        result["reason"] = (str(result.get("reason") or "") + "; قیمت تازه دریافت نشد؛ ورود ممنوع").strip("; ")
+        result["quote_validation"] = {"status": "blocked", "reason": "fresh_quote_unavailable"}
+        return result
+
+    candle_close = float(latest["close"])
+    risk = float(result.get("risk_distance") or 0)
+    drift = abs(live_price - candle_close)
+    max_drift = risk * 0.35
+    if risk <= 0 or drift > max_drift:
+        result["original_direction"] = result.get("direction")
+        result["direction"] = "WAIT"
+        result["reason"] = (str(result.get("reason") or "") + "; قیمت بازار از نقطه مرجع بیش از حد فاصله گرفته؛ سیگنال منقضی شد").strip("; ")
+        result["quote_validation"] = {
+            "status": "blocked", "reason": "price_drift_exceeded",
+            "candle_close": candle_close, "quote_price": live_price,
+            "drift": round(drift, 8), "max_allowed_drift": round(max_drift, 8)
+        }
+        return result
+
+    direction = result.get("direction")
+    if direction not in ("BUY", "SELL"):
+        return result
+    params = result.get("parameters") or {}
+    target_r = float(params.get("target_r") or result.get("risk_reward") or 0)
+    if target_r <= 0:
+        result["original_direction"] = direction
+        result["direction"] = "WAIT"
+        result["reason"] = (str(result.get("reason") or "") + "; پارامتر هدف معتبر نیست").strip("; ")
+        return result
+
+    if direction == "BUY":
+        result["stop_loss"] = live_price - risk
+        result["take_profit_1"] = live_price + risk
+        result["take_profit_2"] = live_price + target_r * risk
+    else:
+        result["stop_loss"] = live_price + risk
+        result["take_profit_1"] = live_price - risk
+        result["take_profit_2"] = live_price - target_r * risk
+    result["entry_reference"] = live_price
+    result["take_profit"] = result["take_profit_2"]
+    result["break_even_trigger"] = result["take_profit_1"]
+    result["entry_reference_basis"] = "fresh_provider_quote_response_not_broker_tick"
+    result["quote_validation"] = {
+        "status": "accepted",
+        "source": live.get("source", "market_provider"),
+        "provider_age_seconds": provider_age,
+        "received_at": datetime.now(timezone.utc).isoformat(),
+        "age_basis": "time_since_server_received_response; provider tick timestamp not supplied",
+        "candle_age_seconds": round(candle_age, 1),
+        "reference_candle_close": candle_close,
+        "quote_price": live_price,
+        "drift": round(drift, 8),
+        "max_allowed_drift": round(max_drift, 8)
+    }
+    result["reason"] = (str(result.get("reason") or "") + "; سطوح قیمت بر اساس پاسخ تازه منبع بازار محاسبه شد؛ قیمت بروکر MT5 ممکن است متفاوت باشد").strip("; ")
+    return result
+
+
 @app.get("/api/ai/signal/{symbol}")
 def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4.0):
     if cost_bps < 0 or cost_bps > 200:
@@ -864,6 +963,8 @@ def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4
         }
         result["reason"] = (str(result.get("reason") or "") + "; تقویم اقتصادی در دسترس نیست").strip("; ")
     result.update({"symbol": symbol.upper(), "interval": interval})
+    if result.get("direction") in ("BUY", "SELL"):
+        result = _validate_and_anchor_signal_quote(result, history, symbol, interval)
     return result
 
 
