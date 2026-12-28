@@ -98,7 +98,7 @@
     if (![volume,entry,stop,target].every(Number.isFinite) || volume !== 0.01 || entry <= 0 || stop <= 0 || target <= 0) {
       notify('در مرحله آزمایشی فقط حجم ۰٫۰۱ لات و قیمت‌های مثبت پذیرفته می‌شود.'); return;
     }
-    if (!/^\\d{5,}$/.test(ticket)) {
+    if (!/^\d{5,}$/.test(ticket)) {
       notify('شماره سفارش/پوزیشن واقعی MT5 را وارد کن.'); return;
     }
     if (!executedConfirm) {
