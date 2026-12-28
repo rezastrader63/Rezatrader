@@ -30,8 +30,8 @@
       return;
     }
     const rr=Number(r.risk_reward||0);
-    const entry=Number(r.entry_reference),stop=Number(r.stop_loss),target=Number(r.take_profit);
-    const valid=Number.isFinite(entry)&&Number.isFinite(stop)&&Number.isFinite(target)&&entry>0&&stop>0&&target>0&&
+    const entry=Number(r.entry_reference),stop=Number(r.stop_loss),target1=Number(r.take_profit_1),target=Number(r.take_profit_2??r.take_profit);
+    const valid=Number.isFinite(entry)&&Number.isFinite(stop)&&Number.isFinite(target1)&&Number.isFinite(target)&&entry>0&&stop>0&&target1>0&&target>0&&
       (r.direction==='BUY'?stop<entry&&target>entry:stop>entry&&target<entry);
     const risk=Math.abs(entry-stop),reward=Math.abs(target-entry);
     if(!valid||!risk||reward/risk<1.5||rr<1.5){
@@ -60,7 +60,7 @@
       timeframe:tfMap[r.interval]||'M15',
       strategy:strategyMap[r.symbol_strategy]||'Manual / Other',
       referenceEntry:entry,
-      stop,target,
+      stop,target1,target,
       riskReward:reward/risk,
       signalTime:r.signal_time||'',
       source:'Twelve Data / scanner reference'
@@ -83,7 +83,8 @@
       '<div><small>حجم آزمایشی</small><b>0.01 لات</b></div>'+
       '<div><small>قیمت مرجع، نه قیمت بروکر</small><b>'+esc(fmt(prepared.referenceEntry))+'</b></div>'+
       '<div><small>حد ضرر پیشنهادی</small><b>'+esc(fmt(prepared.stop))+'</b></div>'+
-      '<div><small>حد سود پیشنهادی</small><b>'+esc(fmt(prepared.target))+'</b></div>'+
+      '<div><small>هدف اول · بستن ۵۰٪</small><b>'+esc(fmt(prepared.target1))+'</b></div>'+
+      '<div><small>هدف نهایی · خروج باقی‌مانده</small><b>'+esc(fmt(prepared.target))+'</b></div>'+
       '<div><small>نسبت سود به زیان محاسباتی</small><b>1 : '+esc(prepared.riskReward.toFixed(2))+'</b></div>'+
       '<div><small>تأییدهای لازم</small><b>خبر + Walk-forward</b></div>';
     box.hidden=false;
@@ -103,7 +104,9 @@
       'Order type: Market (manual confirmation in MT5)',
       'Reference price (NOT broker quote): '+fmt(prepared.referenceEntry),
       'Stop Loss: '+fmt(prepared.stop),
-      'Take Profit: '+fmt(prepared.target),
+      'Take Profit (final): '+fmt(prepared.target),
+      'TP1 (close 50% manually): '+fmt(prepared.target1),
+      'At TP1 move SL to actual entry fill (break-even) manually.',
       'Reference R:R: 1:'+prepared.riskReward.toFixed(2),
       'Important: confirm current MT5 quote, symbol contract, SL/TP validity and margin before submitting. This app has NOT sent an order.'
     ].join('\n');
