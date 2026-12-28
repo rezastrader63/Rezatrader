@@ -1,5 +1,5 @@
-const CACHE='reza-trader-pro-v4-4';
-const ASSETS=['./','./index.html','./style.css?v=4.4','./app.js?v=4.4','./manifest.webmanifest','./demo-trades.js?v=4.4','./icon.svg','./apple-touch-icon.png','./icon-192.png','./icon-512.png'];
+const CACHE='reza-trader-pro-v5-0';
+const ASSETS=['./','./index.html','./style.css?v=5.0','./app.js?v=5.0','./manifest.webmanifest','./demo-trades.js?v=5.0','./icon.svg','./apple-touch-icon.png','./icon-192.png','./icon-512.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
