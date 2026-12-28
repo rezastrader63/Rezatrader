@@ -306,6 +306,12 @@ class MarketIntelligenceTests(unittest.TestCase):
         self.assertFalse(result["live_orders"])
         self.assertFalse(result["trade_filter"]["live_orders"])
 
+    def test_gold_and_crypto_use_usd_calendar_not_invalid_asset_currency(self):
+        from backend.market_intelligence import currencies
+        self.assertEqual(currencies("XAUUSD"), ["USD"])
+        self.assertEqual(currencies("BTCUSD"), ["USD"])
+        self.assertEqual(currencies("EURUSD"), ["EUR", "USD"])
+
     def test_high_impact_calendar_event_blocks_research_signal(self):
         from backend.market_intelligence import build_intelligence
         news = {"provider": "GDELT", "article_count": 0, "sentiment": "UNAVAILABLE",
