@@ -35,3 +35,11 @@
 - Auto scanning runs only while the PWA is open in the foreground and is not a guaranteed 24/7 service.
 - Costs are estimates, not a broker-specific spread, commission, slippage, or swap model.
 - Results are not a guarantee of future performance.
+
+
+## 4.2 candidate · Market quote freshness
+
+- Prioritize XAUUSD provider refresh every 5 minutes; refresh EURUSD, GBPUSD and USDJPY every 30 minutes; retain hourly rotation for four secondary pairs.
+- Return server time, last successful provider timestamp, quote age, per-symbol refresh interval and stale status from the market catalog.
+- Show the actual age of the provider quote separately from the time the app received an API response; stale quotes are visibly labeled.
+- This remains a delayed polling reference feed, not broker streaming or a direct MT5 quote connection. Provider quotas and outages still apply.
