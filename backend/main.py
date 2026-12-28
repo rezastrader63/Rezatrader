@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from backend.strategy_engine import walk_forward, strategy_signal
 
-app = FastAPI(title="Reza Trader API", version="2.0.0")
+app = FastAPI(title="Reza Trader API", version="2.1.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -72,12 +72,16 @@ CACHE_SECONDS = 15
 # Keep core trading pairs fresh while reserving API credits for candle research.
 # Approximate Basic-plan budget: 4 core pairs/15m + 4 secondary pairs/hour = 480 credits/day.
 FOREX_CORE_SYMBOLS = ("XAUUSD", "EURUSD", "GBPUSD", "USDJPY")
-FOREX_CORE_REFRESH_SECONDS = 900
+# Keep gold more responsive while preserving a conservative provider-credit budget.
+FOREX_GOLD_REFRESH_SECONDS = 300
+FOREX_MAJOR_REFRESH_SECONDS = 1800
+FOREX_STALE_MULTIPLIER = 2
 FOREX_ROTATION_BATCH_SIZE = 4
 FOREX_ROTATION_REFRESH_SECONDS = 3600
 FOREX_PRICE_CACHE = {}
 FOREX_ROTATION_INDEX = 0
-FOREX_CORE_NEXT_REFRESH = 0
+FOREX_GOLD_NEXT_REFRESH = 0
+FOREX_MAJOR_NEXT_REFRESH = 0
 FOREX_ROTATION_NEXT_REFRESH = 0
 
 
@@ -496,7 +500,7 @@ def home():
     return {
         "service": "Reza Trader API",
         "status": "online",
-        "version": "2.0.0",
+        "version": "2.1.0",
         "live_orders": False
     }
 
@@ -553,16 +557,29 @@ def _refresh_forex_batch(batch):
 
 
 def refresh_forex_prices():
-    global FOREX_ROTATION_INDEX, FOREX_CORE_NEXT_REFRESH, FOREX_ROTATION_NEXT_REFRESH
+    global FOREX_ROTATION_INDEX, FOREX_GOLD_NEXT_REFRESH
+    global FOREX_MAJOR_NEXT_REFRESH, FOREX_ROTATION_NEXT_REFRESH
     if not TWELVEDATA_API_KEY:
         return
 
     now = time.time()
-    if now >= FOREX_CORE_NEXT_REFRESH:
-        core = [(symbol, FOREX_SYMBOLS[symbol]) for symbol in FOREX_CORE_SYMBOLS if symbol in FOREX_SYMBOLS]
-        FOREX_CORE_NEXT_REFRESH = now + FOREX_CORE_REFRESH_SECONDS
-        _refresh_forex_batch(core)
 
+    # Gold is the user's primary instrument: refresh every 5 minutes.
+    if now >= FOREX_GOLD_NEXT_REFRESH:
+        _refresh_forex_batch([("XAUUSD", FOREX_SYMBOLS["XAUUSD"])])
+        FOREX_GOLD_NEXT_REFRESH = now + FOREX_GOLD_REFRESH_SECONDS
+
+    # Other core FX pairs refresh every 30 minutes to protect the API allowance.
+    if now >= FOREX_MAJOR_NEXT_REFRESH:
+        majors = [
+            (symbol, FOREX_SYMBOLS[symbol])
+            for symbol in FOREX_CORE_SYMBOLS
+            if symbol != "XAUUSD" and symbol in FOREX_SYMBOLS
+        ]
+        _refresh_forex_batch(majors)
+        FOREX_MAJOR_NEXT_REFRESH = now + FOREX_MAJOR_REFRESH_SECONDS
+
+    # Remaining pairs rotate in small batches once per hour.
     if now >= FOREX_ROTATION_NEXT_REFRESH:
         secondary = [
             item for item in FOREX_SYMBOLS.items()
@@ -595,17 +612,24 @@ def markets():
     for symbol, provider_symbol in FOREX_SYMBOLS.items():
         cached_price = FOREX_PRICE_CACHE.get(symbol, {})
         updated_at = cached_price.get("updated_at")
+        age_seconds = max(0, now - updated_at) if updated_at else None
+        refresh_interval = (
+            FOREX_GOLD_REFRESH_SECONDS if symbol == "XAUUSD"
+            else FOREX_MAJOR_REFRESH_SECONDS if symbol in FOREX_CORE_SYMBOLS
+            else FOREX_ROTATION_REFRESH_SECONDS
+        )
+        status = cached_price.get("status", "queued")
+        if age_seconds is not None and age_seconds > refresh_interval * FOREX_STALE_MULTIPLIER:
+            status = "stale"
         forex.append({
             "symbol": symbol,
             "provider_symbol": provider_symbol,
             "source": "Twelve Data",
-            "status": (
-                cached_price.get("status", "queued")
-                if TWELVEDATA_API_KEY else "api_key_required"
-            ),
+            "status": status if TWELVEDATA_API_KEY else "api_key_required",
             "price": cached_price.get("price"),
             "updated_at": updated_at,
-            "age_seconds": max(0, now - updated_at) if updated_at else None,
+            "age_seconds": age_seconds,
+            "refresh_interval_seconds": refresh_interval,
             "error": cached_price.get("error")
         })
 
@@ -613,6 +637,7 @@ def markets():
         "markets": crypto + forex,
         "crypto_count": len(crypto),
         "forex_count": len(forex),
+        "server_time": now,
         "provider_errors": provider_errors,
         "live_orders": False
     }
