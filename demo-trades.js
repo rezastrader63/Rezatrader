@@ -65,7 +65,7 @@
       const side = t.direction === 'BUY' ? 'خرید' : 'فروش';
       const details = '<small>ورود: '+esc(t.entry)+' · SL: '+esc(t.stop)+' · TP: '+esc(t.target)+'</small>'+
         '<small>تایم‌فریم: '+esc(t.timeframe || '-')+' · استراتژی: '+esc(t.strategy || '-')+
-        (t.ticket?' · Ticket: '+esc(t.ticket):'')+'</small>'+
+        (t.ticket?' · Ticket: '+esc(t.ticket):'')+' · اجرای MT5 تأیید شده'+'</small>'+
         '<small>'+esc(new Date(t.openedAt).toLocaleString())+'</small>';
       const result = t.status === 'CLOSED'
         ? '<p class="demo-result">بسته‌شده · خروج '+esc(t.exit)+' · نتیجه قیمتی '+fmt(t.resultR)+'R'+
@@ -91,11 +91,21 @@
     const stop = Number($('mt5Stop').value);
     const target = Number($('mt5Target').value);
     const ticket = $('mt5Ticket').value.trim();
+    const executedConfirm = $('mt5ExecutedConfirm').checked;
     const timeframe = $('mt5Timeframe').value;
     const strategy = $('mt5Strategy').value;
     const currency = $('mt5Currency').value.trim().toUpperCase() || 'USD';
-    if (![volume,entry,stop,target].every(Number.isFinite) || volume < 0.01 || entry <= 0 || stop <= 0 || target <= 0) {
-      notify('حجم باید حداقل ۰٫۰۱ لات و همه قیمت‌ها مثبت باشند.'); return;
+    if (![volume,entry,stop,target].every(Number.isFinite) || volume !== 0.01 || entry <= 0 || stop <= 0 || target <= 0) {
+      notify('در مرحله آزمایشی فقط حجم ۰٫۰۱ لات و قیمت‌های مثبت پذیرفته می‌شود.'); return;
+    }
+    if (!/^\\d{5,}$/.test(ticket)) {
+      notify('شماره سفارش/پوزیشن واقعی MT5 را وارد کن.'); return;
+    }
+    if (!executedConfirm) {
+      notify('ابتدا تأیید کن که معامله واقعاً در حساب MetaQuotes-Demo اجرا شده است.'); return;
+    }
+    if (trades.some(t => String(t.ticket) === ticket)) {
+      notify('این شماره سفارش قبلاً در ژورنال ثبت شده است.'); return;
     }
     const valid = direction === 'BUY' ? stop < entry && target > entry : stop > entry && target < entry;
     if (!valid) { notify('جای حد ضرر و حد سود با جهت معامله سازگار نیست.'); return; }
@@ -103,12 +113,13 @@
       id: 'mt5d-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),
       brokerServer: 'MetaQuotes-Demo', symbol, direction, volume, entry, stop, target,
       ticket, timeframe, strategy, currency, openedAt: new Date().toISOString(), status:'OPEN',
+      executionConfirmed: true,
       exit:null, resultR:null, netProfit:null, closeReason:null, closedAt:null
     });
     if (!save()) return;
     render(); event.target.reset();
     $('mt5Volume').value = '0.01'; $('mt5Currency').value = currency;
-    notify('در ژورنال ثبت شد؛ سفارش در MT5 ثبت نشده است.');
+    notify('اجرای تأییدشده MT5 در ژورنال ثبت شد.');
   });
 
   $('mt5DemoList').addEventListener('click', event => {
