@@ -254,6 +254,29 @@ class WalkForwardStrategyTests(unittest.TestCase):
         self.assertIsNone(direction)
         self.assertEqual(volatility,1.0)
 
+    def test_strategy_signal_returns_two_targets_and_explicit_exit_rules(self):
+        from backend.strategy_engine import strategy_signal
+        params = {"family": "trend_pullback", "stop_atr": 1.5, "target_r": 2.0}
+        research = {
+            "fold_results": [{"parameters": params}],
+            "paper_test_eligible": True, "folds": 3, "test_trades": 25,
+            "test_win_rate": 56.0, "test_profit_factor": 1.4,
+            "test_net_r": 4.0, "test_max_drawdown_r": 2.0,
+            "positive_test_fold_ratio": 0.67
+        }
+        candles = [{"close": 2000.0, "datetime": "2026-12-28 10:00:00"}] * 400
+        with patch("backend.strategy_engine.walk_forward", return_value=research), \
+             patch("backend.strategy_engine._signal", return_value=("BUY", 2.0)), \
+             patch("backend.strategy_engine._prepare", return_value={}):
+            result = strategy_signal(candles)
+        self.assertEqual(result["entry_reference"], 2000.0)
+        self.assertEqual(result["stop_loss"], 1997.0)
+        self.assertEqual(result["take_profit_1"], 2003.0)
+        self.assertEqual(result["take_profit_2"], 2006.0)
+        self.assertEqual(result["take_profit"], result["take_profit_2"])
+        self.assertEqual(result["exit_plan"]["time_stop_bars"], 24)
+        self.assertFalse(result["live_trading_enabled"])
+
     def test_strategy_signal_never_enables_live_orders(self):
         from backend.strategy_engine import strategy_signal
         result = strategy_signal(self.sample_candles())
