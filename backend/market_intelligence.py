@@ -200,7 +200,7 @@ def cross_market(s,loader):
 def build_intelligence(symbol,loader):
     s=symbol.upper().replace("/","");tf={};errors={}
     for interval in ("5min","15min","1h","4h"):
-        try:tf[interval]=technical(loader(s,interval,100))
+        try:tf[interval]=technical(loader(s,interval,220 if interval=="1h" else 100))
         except Exception as e:tf[interval]=None;errors[interval]=str(getattr(e,"detail","داده تایم‌فریم در دسترس نیست"))
     try:n=news(s)
     except Exception:n={"provider":"GDELT","sentiment":"UNAVAILABLE","article_count":0,"articles":[],"sentiment_hint_score":0,"error":"خبر دریافت نشد؛ نبود خبر فرض نمی‌شود."}
