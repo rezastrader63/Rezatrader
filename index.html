@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=5.2">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=5.3">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -136,7 +136,7 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 5.2 · میز سفارش دمو و تحلیل چندعاملی، بدون اجرای خودکار</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 5.3 · میز سفارش دمو و تحلیل چندعاملی، بدون اجرای خودکار</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -150,14 +150,26 @@
   });
   window.addEventListener('load', async function () {
     try {
-      const registration = await navigator.serviceWorker.register('./sw.js');
+      const registration = await navigator.serviceWorker.register('./sw.js?v=5.3', { updateViaCache: 'none' });
       await registration.update();
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      registration.addEventListener('updatefound', function () {
+        const worker = registration.installing;
+        if (!worker) return;
+        worker.addEventListener('statechange', function () {
+          if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          }
+        });
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') registration.update().catch(function(){});
+      });
     } catch (_) {}
   });
 })();
 </script>
-<script src="app.js?v=5.2"></script>
-<script src="demo-order.js?v=5.2"></script>
-<script src="demo-trades.js?v=5.2"></script>
+<script src="app.js?v=5.3"></script>
+<script src="demo-order.js?v=5.3"></script>
+<script src="demo-trades.js?v=5.3"></script>
 </body></html>
