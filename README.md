@@ -71,3 +71,7 @@ This project is a technical research tool, not investment advice. Verify quotes 
 
 ## Market intelligence 5.0
 The research panel combines closed-candle technical context across M5/M15/H1/H4, GDELT headlines, a public economic calendar, selected cross-market correlations and ATR scenario levels. Scanner signals are paused around high/medium calendar events; if the calendar provider is unavailable, the scanner returns WAIT. Forecasts can be recorded and evaluated after four hours. Scores are heuristic, not calibrated probabilities. No live trading is enabled.
+
+
+## Demo order workflow 5.1
+Eligible scanner results can be handed to the MT5 demo order desk only when the walk-forward gate passes, the economic calendar is available and no risk window is active, and reference reward/risk is at least 1.5:1. The app prepares a copyable ticket but does not submit orders. Verify the exact broker symbol, live MT5 quote, contract details, margin, stop and target in the MetaTrader 5 mobile terminal. Use 0.01 lots only in this initial stage. After execution, record the actual fill price and unique MT5 ticket number and explicitly confirm execution to create the journal record. Maximum two open journal trades and one per symbol. This is manual execution, not a broker integration. Direct Python order routing requires a running MetaTrader 5 terminal; no such terminal is hosted by the current Render API.
