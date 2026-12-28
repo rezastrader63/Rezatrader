@@ -126,7 +126,7 @@ class MarketResilienceTests(unittest.TestCase):
     def test_health_never_enables_live_orders(self):
         result = main.health()
         self.assertFalse(result["live_orders"])
-        self.assertEqual(result["version"], "2.1.0")
+        self.assertEqual(result["version"], "2.2.0")
 
 
 if __name__ == "__main__":
@@ -264,7 +264,7 @@ class WalkForwardStrategyTests(unittest.TestCase):
 
 class MarketIntelligenceTests(unittest.TestCase):
     @staticmethod
-    def sample_candles(count=100):
+    def sample_candles(count=220):
         candles = []
         price = 100.0
         for i in range(count):
@@ -275,29 +275,51 @@ class MarketIntelligenceTests(unittest.TestCase):
                 "open": previous,
                 "high": price + 0.1,
                 "low": previous - 0.1,
-                "close": price
+                "close": price,
+                "volume": 100 + i
             })
         return candles
 
-    def test_technical_context_reports_direction_and_levels(self):
-        from backend.market_intelligence import _technical
-        result = _technical(self.sample_candles())
+    def test_technical_context_reports_full_indicator_set(self):
+        from backend.market_intelligence import technical
+        result = technical(self.sample_candles())
         self.assertEqual(result["direction"], "BULLISH")
         self.assertIsNotNone(result["ema20"])
+        self.assertIsNotNone(result["ema50"])
         self.assertIsNotNone(result["rsi14"])
+        self.assertIsNotNone(result["macd"])
+        self.assertIsNotNone(result["bollinger"])
+        self.assertIsNotNone(result["adx14"])
+        self.assertIsNotNone(result["volume"])
         self.assertLess(result["support_20"], result["resistance_20"])
 
-    def test_combined_intelligence_is_research_only_and_uses_two_timeframes(self):
+    def test_combined_intelligence_uses_four_timeframes_and_never_places_orders(self):
         from backend.market_intelligence import build_intelligence
-        news = {
-            "provider": "GDELT", "window": "24h", "article_count": 0,
-            "sentiment": "UNAVAILABLE", "sentiment_hint_score": 0,
-            "articles": []
-        }
+        news = {"provider": "GDELT", "article_count": 0, "sentiment": "UNAVAILABLE",
+                "sentiment_hint_score": 0, "articles": []}
+        calendar = {"provider": "test", "events": [], "active_risk_events": [],
+                    "trade_pause_recommended": False}
         loader = lambda symbol, interval, count: self.sample_candles()
-        with patch("backend.market_intelligence._news", return_value=news):
+        with patch("backend.market_intelligence.news", return_value=news), \\
+             patch("backend.market_intelligence.calendar", return_value=calendar), \\
+             patch("backend.market_intelligence.cross_market", return_value=[]):
             result = build_intelligence("XAUUSD", loader)
-        self.assertEqual(set(result["timeframes"].keys()), {"15min", "1h"})
+        self.assertEqual(set(result["timeframes"].keys()), {"5min", "15min", "1h", "4h"})
         self.assertIn(result["directional_bias"], {"BULLISH", "BEARISH", "NEUTRAL"})
         self.assertIn("not probability", result["score_scale"])
         self.assertFalse(result["live_orders"])
+        self.assertFalse(result["trade_filter"]["live_orders"])
+
+    def test_high_impact_calendar_event_blocks_research_signal(self):
+        from backend.market_intelligence import build_intelligence
+        news = {"provider": "GDELT", "article_count": 0, "sentiment": "UNAVAILABLE",
+                "sentiment_hint_score": 0, "articles": []}
+        calendar = {"provider": "test", "events": [], "active_risk_events": [{"title": "CPI"}],
+                    "trade_pause_recommended": True}
+        loader = lambda symbol, interval, count: self.sample_candles()
+        with patch("backend.market_intelligence.news", return_value=news), \\
+             patch("backend.market_intelligence.calendar", return_value=calendar), \\
+             patch("backend.market_intelligence.cross_market", return_value=[]):
+            result = build_intelligence("XAUUSD", loader)
+        self.assertTrue(result["trade_filter"]["news_pause"])
+        self.assertFalse(result["trade_filter"]["allow_research_signal"])
