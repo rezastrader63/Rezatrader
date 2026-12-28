@@ -286,6 +286,56 @@ class WalkForwardStrategyTests(unittest.TestCase):
 
 
 class DemoScannerSafetyTests(unittest.TestCase):
+
+    def test_scanner_reanchors_levels_to_fresh_provider_quote(self):
+        from datetime import datetime, timedelta, timezone
+        from backend.main import _validate_and_anchor_signal_quote
+        now = datetime.now(timezone.utc)
+        candle_time = (now - timedelta(minutes=15, seconds=20)).strftime("%Y-%m-%d %H:%M:%S")
+        history = [{"datetime": candle_time, "close": 3600.0}]
+        signal = {
+            "direction": "BUY", "entry_reference": 3600.0,
+            "risk_distance": 3.0, "parameters": {"target_r": 2.0},
+            "reason": "test"
+        }
+        with patch.object(main, "quote", return_value={
+            "price": 3600.5, "source": "Twelve Data", "age_seconds": None
+        }):
+            result = _validate_and_anchor_signal_quote(signal, history, "XAUUSD", "15min")
+        self.assertEqual(result["direction"], "BUY")
+        self.assertEqual(result["entry_reference"], 3600.5)
+        self.assertEqual(result["stop_loss"], 3597.5)
+        self.assertEqual(result["take_profit_1"], 3603.5)
+        self.assertEqual(result["take_profit_2"], 3606.5)
+        self.assertEqual(result["quote_validation"]["status"], "accepted")
+        self.assertEqual(result["entry_reference_basis"], "fresh_provider_quote_response_not_broker_tick")
+
+    def test_scanner_blocks_stale_provider_quote(self):
+        from datetime import datetime, timedelta, timezone
+        from backend.main import _validate_and_anchor_signal_quote
+        candle_time = (datetime.now(timezone.utc) - timedelta(minutes=15, seconds=20)).strftime("%Y-%m-%d %H:%M:%S")
+        history = [{"datetime": candle_time, "close": 3600.0}]
+        signal = {"direction": "BUY", "risk_distance": 3.0, "parameters": {"target_r": 2.0}}
+        with patch.object(main, "quote", return_value={
+            "price": 3600.5, "source": "Nobitex", "age_seconds": 45
+        }):
+            result = _validate_and_anchor_signal_quote(signal, history, "XAUUSD", "15min")
+        self.assertEqual(result["direction"], "WAIT")
+        self.assertEqual(result["quote_validation"]["reason"], "fresh_quote_unavailable")
+
+    def test_scanner_blocks_large_quote_drift(self):
+        from datetime import datetime, timedelta, timezone
+        from backend.main import _validate_and_anchor_signal_quote
+        candle_time = (datetime.now(timezone.utc) - timedelta(minutes=15, seconds=20)).strftime("%Y-%m-%d %H:%M:%S")
+        history = [{"datetime": candle_time, "close": 3600.0}]
+        signal = {"direction": "BUY", "risk_distance": 3.0, "parameters": {"target_r": 2.0}}
+        with patch.object(main, "quote", return_value={
+            "price": 3602.0, "source": "Twelve Data", "age_seconds": None
+        }):
+            result = _validate_and_anchor_signal_quote(signal, history, "XAUUSD", "15min")
+        self.assertEqual(result["direction"], "WAIT")
+        self.assertEqual(result["quote_validation"]["reason"], "price_drift_exceeded")
+
     def test_scanner_blocks_buy_when_economic_calendar_is_unavailable(self):
         signal = {
             "direction": "BUY", "entry_reference": 2000.0, "stop_loss": 1990.0,
