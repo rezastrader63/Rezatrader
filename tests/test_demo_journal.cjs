@@ -50,6 +50,8 @@ test('MT5 demo journal validates direction and records manual demo trades',()=>{
   h.get('mt5Entry').value='2000';
   h.get('mt5Stop').value='2010';
   h.get('mt5Target').value='2020';
+  h.get('mt5Ticket').value='12345678';
+  h.get('mt5ExecutedConfirm').checked=true;
   let prevented=false;
   form.listeners.submit({preventDefault(){prevented=true;},target:form});
   assert.equal(prevented,true);
@@ -62,6 +64,8 @@ test('MT5 demo journal validates direction and records manual demo trades',()=>{
   assert.equal(trades[0].brokerServer,'MetaQuotes-Demo');
   assert.equal(trades[0].status,'OPEN');
   assert.equal(trades[0].volume,0.01);
+  assert.equal(trades[0].ticket,'12345678');
+  assert.equal(trades[0].executionConfirmed,true);
 });
 
 test('closing a demo trade records R and broker P/L separately',()=>{
@@ -73,6 +77,8 @@ test('closing a demo trade records R and broker P/L separately',()=>{
   Object.assign(h.get('mt5Entry'),{value:'2000'});
   Object.assign(h.get('mt5Stop'),{value:'1990'});
   Object.assign(h.get('mt5Target'),{value:'2020'});
+  Object.assign(h.get('mt5Ticket'),{value:'87654321'});
+  Object.assign(h.get('mt5ExecutedConfirm'),{checked:true});
   form.listeners.submit({preventDefault(){},target:form});
   const card=h.get('mt5DemoList').innerHTML;
   const id=card.match(/data-close="([^"]+)"/)[1];
