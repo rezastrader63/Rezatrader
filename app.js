@@ -834,7 +834,13 @@ async function runScannerNow(automatic=false){
   const progress=$('#scannerProgress');
   const button=$('#runScanner');
   const interval=$('#scannerInterval')?.value||'15min';
-  const symbols=[...new Set(watch)].filter(s=>scannerSupported.has(s)).slice(0,4);
+  const universe=[...scannerSupported];
+  const autoBatchSize=4;
+  const autoCursor=Math.max(0,Number(read('autoScanCursor',0))||0)%universe.length;
+  const symbols=automatic
+    ? Array.from({length:Math.min(autoBatchSize,universe.length)},(_,i)=>universe[(autoCursor+i)%universe.length])
+    : universe;
+  if(automatic)write('autoScanCursor',(autoCursor+symbols.length)%universe.length);
   if(!symbols.length){
     if(progress)progress.textContent='واچ‌لیست نماد پشتیبانی‌شده‌ای برای تحلیل ندارد.';
     if(automatic)toast('اسکن خودکار: نماد پشتیبانی‌شده‌ای در واچ‌لیست نیست');
@@ -850,7 +856,7 @@ async function runScannerNow(automatic=false){
   renderScannerResults();
   for(let i=0;i<symbols.length;i++){
     const symbol=symbols[i];
-    if(progress)progress.textContent='در حال تحلیل '+symbol+' · '+fa(i+1)+' از '+fa(symbols.length)+' · لطفاً صفحه را باز نگه دار.';
+    if(progress)progress.textContent=(automatic?'اسکن دوره‌ای بازارها · ':'اسکن کامل همه بازارها · ')+'در حال تحلیل '+symbol+' · '+fa(i+1)+' از '+fa(symbols.length)+' · لطفاً صفحه را باز نگه دار.';
     try{
       const data=await api('/api/ai/signal/'+encodeURIComponent(symbol)+'?interval='+encodeURIComponent(interval)+'&cost_bps=4');
       scannerResults.push({...data,symbol,interval,error:null});
@@ -861,7 +867,7 @@ async function runScannerNow(automatic=false){
     if(i<symbols.length-1)await scannerDelay(8000);
   }
   const actionable=scannerResults.filter(r=>!r.error&&(r.direction==='BUY'||r.direction==='SELL')).length;
-  if(progress)progress.textContent='اسکن تمام شد · '+fa(scannerResults.length)+' نماد بررسی شد · '+fa(actionable)+' نتیجه خرید/فروش · '+new Date().toLocaleTimeString('fa-IR');
+  if(progress)progress.textContent=(automatic?'بخش دوره‌ای تمام شد · ':'اسکن کامل تمام شد · ')+fa(scannerResults.length)+' نماد بررسی شد · '+fa(actionable)+' نتیجه خرید/فروش · '+new Date().toLocaleTimeString('fa-IR');
   scannerBusy=false;
   if(button){button.disabled=false;button.textContent='اسکن دوباره';}
   if(automatic&&actionable){
