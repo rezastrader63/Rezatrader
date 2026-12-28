@@ -67,3 +67,7 @@ node --check sw.js
 3. Reopen the installed app while connected to the internet so the service worker can fetch the current version.
 
 This project is a technical research tool, not investment advice. Verify quotes against your broker before making any decision.
+
+
+## Market intelligence 5.0
+The research panel combines closed-candle technical context across M5/M15/H1/H4, GDELT headlines, a public economic calendar, selected cross-market correlations and ATR scenario levels. Scanner signals are paused around high/medium calendar events; if the calendar provider is unavailable, the scanner returns WAIT. Forecasts can be recorded and evaluated after four hours. Scores are heuristic, not calibrated probabilities. No live trading is enabled.
