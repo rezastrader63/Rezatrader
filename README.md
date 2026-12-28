@@ -75,3 +75,6 @@ The research panel combines closed-candle technical context across M5/M15/H1/H4,
 
 ## Demo order workflow 5.1
 Eligible scanner results can be handed to the MT5 demo order desk only when the walk-forward gate passes, the economic calendar is available and no risk window is active, and reference reward/risk is at least 1.5:1. The app prepares a copyable ticket but does not submit orders. Verify the exact broker symbol, live MT5 quote, contract details, margin, stop and target in the MetaTrader 5 mobile terminal. Use 0.01 lots only in this initial stage. After execution, record the actual fill price and unique MT5 ticket number and explicitly confirm execution to create the journal record. Maximum two open journal trades and one per symbol. This is manual execution, not a broker integration. Direct Python order routing requires a running MetaTrader 5 terminal; no such terminal is hosted by the current Render API.
+
+
+The order ticket includes an iPhone-specific checklist: verify MetaQuotes-Demo account, confirm the exact broker symbol, use the fixed 0.01-lot demo size, set stop/target in MT5, then record the actual fill and ticket.
