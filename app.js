@@ -813,11 +813,14 @@ function renderScannerResults(){
     const label=r.direction==='BUY'?'خرید':r.direction==='SELL'?'فروش':r.error?'خطا':'انتظار';
     const cls=r.direction==='BUY'?'buy':r.direction==='SELL'?'sell':'wait';
     const wf=r.walk_forward||{};
-    const demoReady=!r.error&&(r.direction==='BUY'||r.direction==='SELL')&&r.paper_test_eligible===true&&r.news_filter?.status==='available'&&!r.news_filter.blocked&&Number(r.risk_reward||0)>=1.5;
+    const quoteInfo=r.quote_validation||{};
+    const quoteTime=quoteInfo.received_at?new Date(quoteInfo.received_at).toLocaleTimeString('fa-IR'):'';
+    const demoReady=!r.error&&(r.direction==='BUY'||r.direction==='SELL')&&r.paper_test_eligible===true&&r.news_filter?.status==='available'&&!r.news_filter.blocked&&quoteInfo.status==='accepted'&&Number(r.risk_reward||0)>=1.5;
     return '<article class="scanner-result"><div class="scanner-result-head"><b>'+escapeHtml(r.symbol)+'</b><span class="direction '+cls+'">'+label+'</span></div>'+
       (r.error?'<p>'+escapeHtml(r.error)+'</p>':
       '<div class="scanner-stats"><span>استراتژی <b>'+escapeHtml(familyName(r.symbol_strategy))+'</b></span><span>وین‌ریت آزمون <b>'+fa(wf.test_win_rate||0)+'٪</b></span><span>PF <b>'+fa(wf.test_profit_factor||0)+'</b></span><span>تعداد آزمون <b>'+fa(wf.test_trades||0)+'</b></span><span>خالص R <b>'+fa(wf.test_net_r||0)+'</b></span></div>'+
       '<p>'+escapeHtml(r.reason||'')+'</p>'+
+      (quoteInfo.status==='accepted'?'<small>قیمت مرجع از '+escapeHtml(quoteInfo.source||'منبع بازار')+' · دریافت سرور: '+escapeHtml(quoteTime)+' · این قیمت تیک بروکر MT5 نیست.</small>':'')+
       (r.direction==='WAIT'?'<small>فیلترهای کیفیت یا شرط ورود برقرار نیست؛ سیگنال صادر نشد.</small>':'<div class="scanner-levels"><span>ورود مرجع <b>'+priceText(r.entry_reference)+'</b></span><span>حد ضرر <b>'+priceText(r.stop_loss)+'</b></span><span>هدف اول · 1R <b>'+priceText(r.take_profit_1)+'</b></span><span>هدف نهایی <b>'+priceText(r.take_profit_2??r.take_profit)+'</b></span><span>سربه‌سر <b>'+priceText(r.break_even_trigger)+'</b></span></div>'+(r.exit_plan?'<p class="scanner-note">در هدف اول ۵۰٪ دستی بسته و حد ضرر به قیمت ورود واقعی منتقل شود؛ در هدف نهایی باقی معامله بسته شود. حداکثر نگهداری: '+fa(r.exit_plan.time_stop_bars)+' کندل.</p>':'') ))+
       (demoReady?'<div class="scanner-order-action"><button class="primary-btn compact" type="button" data-prepare-demo="'+index+'">آماده‌سازی سفارش دمو</button><small>قیمت مرجع است؛ قیمت اجرای واقعی را از MT5 بگیر.</small></div>':'')+
       '</article>';
