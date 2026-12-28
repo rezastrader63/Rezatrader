@@ -7,7 +7,7 @@ import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from backend.strategy_engine import walk_forward, strategy_signal
-from backend.market_intelligence import build_intelligence
+from backend.market_intelligence import build_intelligence, calendar as economic_calendar
 
 app = FastAPI(title="Reza Trader API", version="2.2.0")
 
@@ -824,6 +824,29 @@ def ai_signal_endpoint(symbol: str, interval: str = "15min", cost_bps: float = 4
         result = strategy_signal(history, cost_bps=cost_bps)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    try:
+        calendar_data = economic_calendar(symbol)
+        active_events = calendar_data.get("active_risk_events", [])
+        result["news_filter"] = {
+            "status": "available",
+            "blocked": bool(active_events),
+            "active_events": active_events,
+            "provider": calendar_data.get("provider")
+        }
+        if active_events:
+            result["original_direction"] = result.get("direction")
+            result["direction"] = "WAIT"
+            result["reason"] = (str(result.get("reason") or "") + "; توقف به علت خبر اقتصادی مهم").strip("; ")
+    except Exception:
+        result["original_direction"] = result.get("direction")
+        result["direction"] = "WAIT"
+        result["news_filter"] = {
+            "status": "unavailable",
+            "blocked": True,
+            "active_events": [],
+            "reason": "تقویم اقتصادی در دسترس نیست؛ برای احتیاط سیگنال به WAIT تبدیل شد."
+        }
+        result["reason"] = (str(result.get("reason") or "") + "; تقویم اقتصادی در دسترس نیست").strip("; ")
     result.update({"symbol": symbol.upper(), "interval": interval})
     return result
 
