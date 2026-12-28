@@ -980,7 +980,9 @@ async function runMarketIntelligence(){
         '<p>قیمت بسته‌شدن: '+fa(d.last_price)+'<br>RSI: '+(d.rsi14==null?'—':fa(d.rsi14))+' · ADX: '+(d.adx14==null?'—':fa(d.adx14))+
         '<br>EMA20/50/200: '+fa(d.ema20)+' / '+fa(d.ema50)+' / '+fa(d.ema200)+
         '<br>MACD histogram: '+macd+'<br>باند بولینگر: '+bb+
-        '<br>ATR14: '+fa(d.atr14)+'<br>حمایت/مقاومت: '+fa(d.support_20)+' / '+fa(d.resistance_20)+
+        '<br>ATR14: '+fa(d.atr14)+' · Stochastic K: '+(d.stochastic?fa(d.stochastic.k):'—')+
+        '<br>حمایت/مقاومت: '+fa(d.support_20)+' / '+fa(d.resistance_20)+' · Pivot: '+fa(d.pivot)+
+        '<br>فیبوناچی ۳۸٫۲/۵۰/۶۱٫۸: '+fa(d.fibonacci_100bar?.['0.382'])+' / '+fa(d.fibonacci_100bar?.['0.5'])+' / '+fa(d.fibonacci_100bar?.['0.618'])+
         '<br>الگوی کندلی: '+escapeHtml(d.candle_pattern||'—')+
         (d.volume?' <br>حجم نسبی: '+fa(d.volume.relative):'')+'</p>'+
         '<small>'+escapeHtml((d.reasons||[]).join('، '))+'</small></div>';
