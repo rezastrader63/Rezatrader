@@ -12,6 +12,7 @@ on:
       - "requirements.txt"
       - "app.js"
       - "demo-trades.js"
+      - "demo-order.js"
       - "index.html"
       - "sw.js"
       - "_headers"
@@ -58,6 +59,7 @@ jobs:
         run: |
           node --check app.js
           node --check demo-trades.js
+          node --check demo-order.js
           node --check sw.js
           node --test tests/test_demo_journal.cjs
       - name: Validate static site assets
@@ -65,7 +67,7 @@ jobs:
           python - <<'PY'
           import json
           from pathlib import Path
-          required = ["index.html", "style.css", "app.js", "demo-trades.js", "sw.js", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "_headers"]
+          required = ["index.html", "style.css", "app.js", "demo-trades.js", "demo-order.js", "sw.js", "manifest.webmanifest", "icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "_headers"]
           missing = [name for name in required if not Path(name).is_file()]
           if missing:
               raise SystemExit("Missing frontend assets: " + ", ".join(missing))
