@@ -897,6 +897,56 @@ function saveScannerSignalsToJournal(){
   return added;
 }
 
+
+async function runMarketIntelligence(){
+  const button=$('#runIntelligence');
+  const status=$('#intelStatus');
+  const output=$('#intelResults');
+  if(!button||button.disabled)return;
+  button.disabled=true;
+  button.textContent='در حال تحلیل…';
+  if(status)status.textContent='در حال دریافت کندل‌های M15 و H1 و تیتر خبرهای ۲۴ ساعت اخیر…';
+  if(output)output.innerHTML='';
+  try{
+    const symbol=$('#intelSymbol')?.value||'XAUUSD';
+    const result=await api('/api/intelligence/'+encodeURIComponent(symbol));
+    const directionName={BULLISH:'تمایل صعودی',BEARISH:'تمایل نزولی',NEUTRAL:'خنثی'};
+    const sentimentName={BULLISH:'مثبت',BEARISH:'منفی',MIXED:'ترکیبی',UNAVAILABLE:'در دسترس نیست'};
+    const tfName={'15min':'M15','1h':'H1'};
+    const cards=Object.entries(result.timeframes||{}).map(([tf,d])=>{
+      if(!d)return '<div class="intel-card"><b>'+tfName[tf]+'</b><p>داده این تایم‌فریم در دسترس نیست.</p></div>';
+      return '<div class="intel-card"><b>'+tfName[tf]+' · '+escapeHtml(directionName[d.direction]||d.direction)+'</b>'+
+        '<p>قیمت: '+fa(d.last_price)+' · RSI: '+(d.rsi14==null?'—':fa(d.rsi14))+
+        '<br>EMA20: '+(d.ema20==null?'—':fa(d.ema20))+' · EMA50: '+(d.ema50==null?'—':fa(d.ema50))+
+        '<br>حمایت ۲۰ کندل: '+fa(d.support_20)+' · مقاومت: '+fa(d.resistance_20)+'</p>'+
+        '<small>'+escapeHtml((d.reasons||[]).join('، '))+'</small></div>';
+    }).join('');
+    const news=result.news||{};
+    const headlines=(news.articles||[]).map(item=>{
+      const title=escapeHtml(item.title||'بدون عنوان');
+      const url=typeof item.url==='string'&&item.url.startsWith('https://')?item.url:'';
+      return '<li>'+(url?'<a href="'+escapeHtml(url)+'" target="_blank" rel="noopener noreferrer">'+title+'</a>':title)+
+        '<small>'+escapeHtml(item.source||'منبع نامشخص')+' · '+escapeHtml(item.published_at||'زمان نامشخص')+
+        ' · '+escapeHtml(item.sentiment_hint||'نامشخص')+'</small></li>';
+    }).join('');
+    const bias=directionName[result.directional_bias]||result.directional_bias;
+    const agreement=result.timeframe_agreement?'هم‌جهتی تایم‌فریم‌ها مشاهده شد':'تأیید کامل بین تایم‌فریم‌ها وجود ندارد';
+    if(status)status.textContent='تحلیل '+symbol+' · '+new Date(result.generated_at).toLocaleString('fa-IR')+' · '+agreement;
+    if(output)output.innerHTML='<div class="intel-summary"><b>'+escapeHtml(bias)+'</b><span>امتیاز جهت‌دار: '+fa(result.directional_score)+' از بازه ۱۰- تا ۱۰+</span></div>'+
+      '<div class="intel-grid">'+cards+'</div>'+
+      '<div class="intel-news"><b>اخبار ۲۴ ساعت اخیر · '+fa(news.article_count||0)+' تیتر · احساس کلی: '+escapeHtml(sentimentName[news.sentiment]||news.sentiment||'نامشخص')+'</b>'+
+      (headlines?'<ol>'+headlines+'</ol>':'<p>خبر قابل‌دریافت نبود؛ این به معنی نبود خبر نیست.</p>')+'</div>'+
+      '<p class="intel-warning">'+escapeHtml(result.important_warning||'تحلیل پژوهشی است و سیگنال قطعی نیست.')+'</p>';
+  }catch(error){
+    if(status)status.textContent='تحلیل انجام نشد: '+error.message;
+    if(output)output.innerHTML='<div class="empty-state">داده کافی یا اتصال خبر در دسترس نیست. بعداً دوباره امتحان کن.</div>';
+  }finally{
+    button.disabled=false;
+    button.textContent='تحلیل دوباره';
+  }
+}
+$('#runIntelligence')?.addEventListener('click',runMarketIntelligence);
+
 $('#runScanner')?.addEventListener('click',()=>runScannerNow(false));
 $('#saveScannerSignals')?.addEventListener('click',()=>{
   const added=saveScannerSignalsToJournal();
