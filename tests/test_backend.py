@@ -262,6 +262,24 @@ class WalkForwardStrategyTests(unittest.TestCase):
         self.assertIn("walk_forward", result)
 
 
+class DemoScannerSafetyTests(unittest.TestCase):
+    def test_scanner_blocks_buy_when_economic_calendar_is_unavailable(self):
+        signal = {
+            "direction": "BUY", "entry_reference": 2000.0, "stop_loss": 1990.0,
+            "take_profit": 2020.0, "paper_test_eligible": True, "reason": "test"
+        }
+        with patch.object(main, "get_candles", return_value=[]), \\
+             patch.object(main, "strategy_signal", return_value=signal), \\
+             patch.object(main, "economic_calendar", return_value={
+                 "status": "UNAVAILABLE", "active_risk_events": [], "error": "provider down"
+             }):
+            result = main.ai_signal_endpoint("XAUUSD")
+        self.assertEqual(result["direction"], "WAIT")
+        self.assertTrue(result["news_filter"]["blocked"])
+        self.assertEqual(result["news_filter"]["status"], "unavailable")
+        self.assertEqual(result["original_direction"], "BUY")
+
+
 class MarketIntelligenceTests(unittest.TestCase):
     @staticmethod
     def sample_candles(count=220):
