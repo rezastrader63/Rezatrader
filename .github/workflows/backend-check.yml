@@ -25,6 +25,7 @@ on:
       - "requirements.txt"
       - "app.js"
       - "demo-trades.js"
+      - "demo-order.js"
       - "style.css"
       - "tests/**"
       - "index.html"
