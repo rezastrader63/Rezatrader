@@ -89,3 +89,17 @@ footer{display:flex;justify-content:space-between;padding:20px 25px 28px;color:#
 .intel-cross span{color:var(--muted)}
 .intel-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #forecastHistory p{line-height:1.8}
+
+/* Reza Trader 5.1 demo order desk */
+.scanner-order-action{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.scanner-order-action small{color:var(--muted);font-size:10px;line-height:1.7}
+.demo-order-preview{margin:14px 0;border:1px solid #6b542d;background:linear-gradient(140deg,#211f1a,#111b29)}
+.demo-order-preview[hidden]{display:none}
+.demo-order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.demo-order-grid>div{padding:10px;border:1px solid var(--line);border-radius:10px;background:#0d1725}
+.demo-order-grid small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}
+.demo-order-grid b{font-size:13px;overflow-wrap:anywhere}
+.demo-confirm-line{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #6b542d;background:#211e18;border-radius:10px;color:#e7d2a7;font-size:11px;line-height:1.9;margin-top:12px}
+.demo-confirm-line input{margin-top:5px;flex:none;width:18px;height:18px;accent-color:var(--teal)}
+.demo-trade-head{flex-wrap:wrap}
+@media(max-width:520px){.demo-order-grid{grid-template-columns:1fr 1fr}.scanner-order-action{align-items:flex-start;flex-direction:column}}
