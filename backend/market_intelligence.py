@@ -169,7 +169,7 @@ def calendar(s):
           "generated_at":payload.get("generated_at"),"currencies":cc.split(","),"events":events[:30],
           "active_risk_events":active,"trade_pause_recommended":bool(active),
           "coverage_note":"تقویم ۹ ارز اصلی را پوشش می‌دهد و همه رویدادهای اختصاصی دارایی‌ها را ندارد."}
-    return cached("calendar:"+cc,900,load)
+    return cached("calendar:"+cc,300,load)
 
 
 def corr(a,b):
@@ -200,13 +200,16 @@ def cross_market(s,loader):
 def build_intelligence(symbol,loader):
     s=symbol.upper().replace("/","");tf={};errors={}
     for interval in ("5min","15min","1h","4h"):
-        try:tf[interval]=technical(loader(s,interval,220 if interval=="1h" else 100))
+        try:
+            ttl={"5min":300,"15min":900,"1h":3600,"4h":14400}[interval]
+            tf[interval]=cached("technical:"+s+":"+interval,ttl,
+                lambda: technical(loader(s,interval,220 if interval=="1h" else 100)))
         except Exception as e:tf[interval]=None;errors[interval]=str(getattr(e,"detail","داده تایم‌فریم در دسترس نیست"))
     try:n=news(s)
     except Exception:n={"provider":"GDELT","sentiment":"UNAVAILABLE","article_count":0,"articles":[],"sentiment_hint_score":0,"error":"خبر دریافت نشد؛ نبود خبر فرض نمی‌شود."}
     try:cal=calendar(s)
     except Exception:cal={"provider":"ShowMyTrades Economic Calendar","events":[],"active_risk_events":[],"trade_pause_recommended":False,"status":"UNAVAILABLE","error":"تقویم دریافت نشد؛ نبود داده به معنی نبود رویداد نیست."}
-    cross=cross_market(s,loader)
+    cross=cached("cross:"+s,900,lambda: cross_market(s,loader))
     valid=[x for x in tf.values() if x];score=sum(max(-6,min(6,x["score"])) for x in valid)+max(-2,min(2,int(n.get("sentiment_hint_score",0))))
     bias="BULLISH" if score>=4 else "BEARISH" if score<=-4 else "NEUTRAL"
     agree=bool(valid) and len({x["direction"] for x in valid})==1
