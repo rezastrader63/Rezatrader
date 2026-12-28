@@ -60,3 +60,13 @@
 - Added cached one-hour cross-market correlation context for selected major instruments.
 - Added four-hour forecast journaling and later evaluation against the current quote. Accuracy is only descriptive until a large sample accumulates.
 - Preserved walk-forward backtesting, paper-trade journaling and manual risk sizing. No live orders or broker connection.
+
+
+## 5.1.0
+- Added a guarded demo-order preparation handoff from eligible scanner signals.
+- Requires a passed walk-forward research gate, an available economic calendar with no active pause, and at least 1.5:1 reference reward/risk before preparing a ticket.
+- Added MT5 demo order preview and copyable order instructions. Broker execution price must be read from MT5, not copied from the independent Twelve Data feed.
+- Added manual execution confirmation and mandatory MT5 ticket number before journaling an opened demo position.
+- Limited this initial demo workflow to 0.01 lots, two open journal positions total, and one open position per symbol.
+- Improved safety: unavailable economic calendar data now blocks scanner BUY/SELL output and returns WAIT.
+- No MT5 terminal bridge, broker order transmission, background execution, or live trading was added.
