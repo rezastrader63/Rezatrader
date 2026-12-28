@@ -416,3 +416,41 @@ class MarketIntelligenceTests(unittest.TestCase):
                     result = build_intelligence("XAUUSD", loader)
         self.assertTrue(result["trade_filter"]["news_pause"])
         self.assertFalse(result["trade_filter"]["allow_research_signal"])
+
+
+class MultiTimeframeConfirmationTests(unittest.TestCase):
+    def test_requires_all_three_timeframes_to_match_signal_direction(self):
+        with patch.object(main, "cached", side_effect=lambda key, loader, seconds=60: loader()), \\
+             patch.object(main, "get_candles", return_value=[{"close": 1.0}]), \\
+             patch.object(main, "market_technical", side_effect=[
+                 {"direction": "BULLISH", "score": 4, "last_price": 1.0},
+                 {"direction": "BULLISH", "score": 5, "last_price": 1.0},
+                 {"direction": "BULLISH", "score": 3, "last_price": 1.0}
+             ]):
+            result = main._multi_timeframe_confirmation("XAUUSD", "BUY")
+        self.assertTrue(result["confirmed"])
+        self.assertEqual(result["status"], "confirmed")
+        self.assertEqual(set(result["timeframes"]), {"15min", "1h", "4h"})
+
+    def test_blocks_when_higher_timeframe_conflicts(self):
+        with patch.object(main, "cached", side_effect=lambda key, loader, seconds=60: loader()), \\
+             patch.object(main, "get_candles", return_value=[{"close": 1.0}]), \\
+             patch.object(main, "market_technical", side_effect=[
+                 {"direction": "BULLISH", "score": 4},
+                 {"direction": "BULLISH", "score": 5},
+                 {"direction": "BEARISH", "score": -4}
+             ]):
+            result = main._multi_timeframe_confirmation("XAUUSD", "BUY")
+        self.assertFalse(result["confirmed"])
+        self.assertEqual(result["status"], "blocked")
+        self.assertTrue(result["reasons"])
+
+    def test_blocks_when_any_timeframe_data_is_unavailable(self):
+        with patch.object(main, "cached", side_effect=lambda key, loader, seconds=60: loader()), \\
+             patch.object(main, "get_candles", side_effect=[
+                 [{"close": 1.0}], [{"close": 1.0}], HTTPException(503, "unavailable")
+             ]), \\
+             patch.object(main, "market_technical", return_value={"direction": "BULLISH", "score": 4}):
+            result = main._multi_timeframe_confirmation("XAUUSD", "BUY")
+        self.assertFalse(result["confirmed"])
+        self.assertEqual(result["timeframes"]["4h"]["direction"], "UNAVAILABLE")
