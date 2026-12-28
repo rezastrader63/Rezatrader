@@ -103,3 +103,7 @@ footer{display:flex;justify-content:space-between;padding:20px 25px 28px;color:#
 .demo-confirm-line input{margin-top:5px;flex:none;width:18px;height:18px;accent-color:var(--teal)}
 .demo-trade-head{flex-wrap:wrap}
 @media(max-width:520px){.demo-order-grid{grid-template-columns:1fr 1fr}.scanner-order-action{align-items:flex-start;flex-direction:column}}
+
+.demo-steps{padding-right:22px;color:#d4deeb;font-size:11px;line-height:2;margin:10px 0 14px}
+.demo-steps li{padding-right:3px;margin:3px 0}
+.demo-steps b{color:#f2d69e}
