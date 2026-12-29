@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080d18"><meta name="description" content="Reza Trader | Trading intelligence workspace">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=5.5">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="stylesheet" href="style.css?v=5.6">
 <title>Reza Trader Pro</title>
 </head>
 <body>
@@ -105,6 +105,13 @@
   <p class="scanner-note">قیمت ورود مرجع از فید مستقل بازار است و قیمت بروکر نیست. در MT5 نماد و قیمت زنده را بررسی کن و حد ضرر/سود را با شرایط همان نماد تطبیق بده.</p>
   <ol class="demo-steps"><li>در MT5 آیفون مطمئن شو حساب فعال روی <b>MetaQuotes-Demo</b> است.</li><li>نماد دقیق بروکر را انتخاب کن؛ اگر پسوند دارد، همان نماد واقعی را جایگزین کن.</li><li>حجم را ۰٫۰۱ لات بگذار، نوع سفارش بازار را انتخاب کن و SL و TP را بررسی کن.</li><li>پس از اجرای سفارش، قیمت Fill و شماره پوزیشن را از MT5 بردار و در فرم زیر وارد کن.</li></ol>
   <div id="demoOrderPreviewDetails" class="demo-order-grid"></div>
+  <div class="surface form-surface broker-quote-check">
+   <b>تطبیق با قیمت فعلی متاتریدر</b>
+   <p class="scanner-note">قبل از سفارش، قیمت قابل اجرای همین نماد را از MT5 وارد کن: برای BUY قیمت Ask و برای SELL قیمت Bid. اگر اختلاف زیاد باشد، سفارش رد می‌شود.</p>
+   <div class="form-grid"><div><label for="mt5CurrentQuote">قیمت فعلی اجرایی در MT5</label><input id="mt5CurrentQuote" type="number" step="any" inputmode="decimal" placeholder="قیمت Ask یا Bid" required></div></div>
+   <div class="form-actions"><button type="button" class="primary-btn compact" id="applyBrokerQuote">تطبیق قیمت و محاسبه دوباره SL/TP</button></div>
+   <p id="brokerQuoteStatus" class="footnote">تا زمان تطبیق قیمت بروکر، سفارش آماده‌شده قابل کپی نیست.</p>
+  </div>
   <div class="form-actions"><button type="button" class="primary-btn compact" id="copyDemoOrder">کپی مشخصات سفارش</button><button type="button" class="text-btn" id="cancelDemoOrder">لغو آماده‌سازی</button></div>
 </div>
 <div class="surface form-surface mt5-demo-panel">
@@ -136,7 +143,7 @@
  <div class="info-card"><b>نصب روی iPhone</b><p>پس از انتشار این پوشه روی یک آدرس HTTPS، لینک را در Safari باز کن، Share را بزن و Add to Home Screen را انتخاب کن.</p></div>
 </section>
 </main>
-<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 5.5 · میز سفارش دمو و تحلیل چندعاملی، بدون اجرای خودکار</span></footer>
+<footer><span class="brand-foot">REZA TRADER PRO</span><span>نسخه 5.6 · میز سفارش دمو و تحلیل چندعاملی، بدون اجرای خودکار</span></footer>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -150,7 +157,7 @@
   });
   window.addEventListener('load', async function () {
     try {
-      const registration = await navigator.serviceWorker.register('./sw.js?v=5.5', { updateViaCache: 'none' });
+      const registration = await navigator.serviceWorker.register('./sw.js?v=5.6', { updateViaCache: 'none' });
       await registration.update();
       if (registration.waiting) registration.waiting.postMessage({ type: 'SKIP_WAITING' });
       registration.addEventListener('updatefound', function () {
@@ -169,7 +176,7 @@
   });
 })();
 </script>
-<script src="app.js?v=5.5"></script>
-<script src="demo-order.js?v=5.5"></script>
-<script src="demo-trades.js?v=5.5"></script>
+<script src="app.js?v=5.6"></script>
+<script src="demo-order.js?v=5.6"></script>
+<script src="demo-trades.js?v=5.6"></script>
 </body></html>
