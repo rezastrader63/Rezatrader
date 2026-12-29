@@ -13,6 +13,7 @@
     setTimeout(()=>toast.classList.remove('show'),2600);
   };
   let prepared=null;
+  let brokerQuoteConfirmed=false;
 
   function openCount(){
     try{
@@ -53,6 +54,7 @@
       donchian_breakout:'Donchian Breakout',
       rsi_bollinger_reversion:'RSI/Bollinger Reversion'
     };
+    brokerQuoteConfirmed=false;
     prepared={
       symbol:String(r.symbol).toUpperCase(),
       direction:r.direction,
@@ -70,6 +72,8 @@
     $('mt5Volume').value='0.01';
     $('mt5Timeframe').value=prepared.timeframe;
     $('mt5Strategy').value=prepared.strategy;
+    $('mt5CurrentQuote').value='';
+    $('brokerQuoteStatus').textContent='قیمت اجرایی Ask/Bid را از MT5 وارد کن؛ تا آن زمان سفارش قابل کپی نیست.';
     $('mt5Entry').value='';
     $('mt5Entry').placeholder='بعد از اجرا، قیمت واقعی Fill در MT5';
     $('mt5Stop').value=fmt(prepared.stop);
@@ -94,7 +98,7 @@
   }
 
   function orderText(){
-    if(!prepared)return '';
+    if(!prepared||!brokerQuoteConfirmed)return '';
     return [
       'REZA TRADER · MT5 DEMO ORDER',
       'Account server: MetaQuotes-Demo',
@@ -102,15 +106,52 @@
       'Side: '+prepared.direction,
       'Volume: 0.01 lot',
       'Order type: Market (manual confirmation in MT5)',
-      'Reference price (NOT broker quote): '+fmt(prepared.referenceEntry),
-      'Stop Loss: '+fmt(prepared.stop),
-      'Take Profit (final): '+fmt(prepared.target),
-      'TP1 (close 50% manually): '+fmt(prepared.target1),
+      'Original scanner reference (not execution price): '+fmt(prepared.referenceEntry),
+      'MT5 executable quote used for recalculation: '+fmt(prepared.brokerQuote),
+      'Stop Loss recalculated from MT5 quote: '+fmt(prepared.stop),
+      'Take Profit (final) recalculated: '+fmt(prepared.target),
+      'TP1 (close 50% manually) recalculated: '+fmt(prepared.target1),
       'At TP1 move SL to actual entry fill (break-even) manually.',
       'Reference R:R: 1:'+prepared.riskReward.toFixed(2),
-      'Important: confirm current MT5 quote, symbol contract, SL/TP validity and margin before submitting. This app has NOT sent an order.'
+      'Important: quote can still move before submission. Recheck MT5 quote, symbol contract, SL/TP validity and margin immediately before submitting. This app has NOT sent an order.'
     ].join('\n');
   }
+
+
+  $('applyBrokerQuote')?.addEventListener('click',()=>{
+    if(!prepared){notify('ابتدا یک سیگنال واجد شرایط انتخاب کن.');return;}
+    const current=Number($('mt5CurrentQuote').value);
+    if(!Number.isFinite(current)||current<=0){notify('قیمت فعلی Ask/Bid در MT5 را وارد کن.');return;}
+    const originalRisk=Math.abs(prepared.referenceEntry-(prepared.direction==='BUY'?prepared.stop:prepared.stop));
+    const risk=originalRisk;
+    const drift=Math.abs(current-prepared.referenceEntry);
+    if(!Number.isFinite(risk)||risk<=0){notify('فاصله حد ضرر معتبر نیست.');return;}
+    if(drift>risk*0.25){
+      brokerQuoteConfirmed=false;
+      $('brokerQuoteStatus').textContent='سیگنال منقضی شد: اختلاف قیمت MT5 بیش از ۲۵٪ فاصله حد ضرر اولیه است. این معامله را اجرا نکن.';
+      notify('اختلاف قیمت زیاد است؛ این سیگنال برای ورود فعلی رد شد.');
+      return;
+    }
+    const targetR=Math.abs(prepared.target-prepared.referenceEntry)/risk;
+    if(prepared.direction==='BUY'){
+      if(current<=prepared.stop){notify('قیمت فعلی از محدوده اعتبار سیگنال خرید خارج شده است.');return;}
+      prepared.stop=current-risk;
+      prepared.target1=current+risk;
+      prepared.target=current+targetR*risk;
+    }else{
+      if(current>=prepared.stop){notify('قیمت فعلی از محدوده اعتبار سیگنال فروش خارج شده است.');return;}
+      prepared.stop=current+risk;
+      prepared.target1=current-risk;
+      prepared.target=current-targetR*risk;
+    }
+    prepared.brokerQuote=current;
+    prepared.riskReward=Math.abs(prepared.target-current)/Math.abs(current-prepared.stop);
+    $('mt5Stop').value=fmt(prepared.stop);
+    $('mt5Target').value=fmt(prepared.target);
+    brokerQuoteConfirmed=true;
+    $('brokerQuoteStatus').textContent='قیمت MT5 ثبت شد و SL/TP بر اساس همان قیمت دوباره محاسبه شد. پیش از ارسال در MT5 یک بار دیگر قیمت را کنترل کن.';
+    notify('سطوح سفارش با قیمت فعلی MT5 تطبیق داده شد.');
+  });
 
   $('scannerResults')?.addEventListener('click',event=>{
     const button=event.target.closest('[data-prepare-demo]');
@@ -135,6 +176,7 @@
 
   $('cancelDemoOrder')?.addEventListener('click',()=>{
     prepared=null;
+    brokerQuoteConfirmed=false;
     $('demoOrderPreview').hidden=true;
     $('demoOrderPreviewDetails').innerHTML='';
     $('mt5Entry').value='';$('mt5Stop').value='';$('mt5Target').value='';
